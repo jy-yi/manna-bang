@@ -3296,12 +3296,34 @@ function recSelCountOf(baseId){
 }
 function recToggle(key){
   if(isGuest()) return;
-  var candId = String(key).split('|')[1];
+  var parts = String(key).split('|');
+  var myId = parts[0], candId = parts[1];
   if(recSel[key]) delete recSel[key];
   else {
-    /* 같은 상대를 다른 내 매물에서 또 고르면 이전 선택을 옮긴다(같은 쌍 중복 제안 방지) */
-    Object.keys(recSel).forEach(function(k){ if(k.split('|')[1] === candId) delete recSel[k]; });
+    /* 다른 내 매물의 기존 선택은 자동 해제하고, 지금 고른 내 매물에만 집중한다 */
+    Object.keys(recSel).forEach(function(k){
+      var kp = k.split('|');
+      if(kp[0] !== myId || kp[1] === candId) delete recSel[k];
+    });
     recSel[key] = true;
+  }
+  renderRecommend();
+}
+function recToggleGroup(myId){
+  if(isGuest()) return;
+  var a = getAsset(myId);
+  if(!a) return;
+  var top = recTop(a);
+  if(!top.length) return;
+  var cur = recSelCountOf(myId);
+  /* 다른 내 매물의 선택은 모두 비운다 */
+  Object.keys(recSel).forEach(function(k){
+    if(k.split('|')[0] !== myId) delete recSel[k];
+  });
+  if(cur > 0){
+    top.forEach(function(c){ delete recSel[myId + '|' + c.asset.id]; });
+  } else {
+    top.forEach(function(c){ recSel[myId + '|' + c.asset.id] = true; });
   }
   renderRecommend();
 }
@@ -3366,7 +3388,7 @@ function renderRecommend(){
           '<div class="rec-title"><b>' + esc(assetTitle(a)) + '</b><span>' + esc(recSummary(a)) + '</span></div>' +
           '<div class="rec-want">' + recWantLine(a) + '</div>' +
         '</div>' +
-        '<span class="rec-sel-n' + (n ? ' on' : '') + '"><i></i>' + n + '명 선택</span>' +
+        '<button type="button" class="rec-sel-n' + (n ? ' on' : '') + '"' + (top.length ? ' data-recgroup="' + esc(a.id) + '"' : ' disabled') + ' style="cursor:pointer;font:inherit" title="' + (n ? '이 매물 선택 해제' : '이 매물 1~' + top.length + '위 전체 선택') + '"><i></i>' + (n ? n + '명 선택 · 해제' : (top.length ? '전체 선택' : '0명 선택')) + '</button>' +
       '</div>' +
       '<div class="rec-cands">' + cands + '</div>' +
     '</section>';
@@ -6218,6 +6240,8 @@ tabButtons.forEach(function(btn){
 
 /* ✨ 추천 매칭 */
 document.getElementById('recCards').addEventListener('click', function(e){
+  var gp = e.target.closest('[data-recgroup]');
+  if(gp){ e.preventDefault(); recToggleGroup(gp.getAttribute('data-recgroup')); return; }
   var tg = e.target.closest('[data-rectog]');
   if(tg){ e.preventDefault(); recToggle(tg.getAttribute('data-rectog')); return; }
   var op = e.target.closest('[data-recopen]');
