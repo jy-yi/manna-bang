@@ -61,15 +61,23 @@
 
 > 스키마를 바꿀 때는 **키 이름의 `.v3`를 올리고 `migrate()`(1701)에 이전 데이터 보정을 추가**하세요. 기존 사용자(주선자들)의 브라우저에 데이터가 남아 있습니다.
 
+### 최근 변경 (2026-12-04, 링크 유효기간 3일 · 7일)
+
+- **유효기간을 줄였습니다.** 등록 요청 링크(`?invite=`)는 **7일 → 3일**, 정보 공유 링크(`?share=`)는 **30일 → 7일**. 판단은 서버가 하므로 실제 만료는 DB의 `expires_at`이 결정합니다.
+  - 서버: `asset_invites.expires_at` 기본값 `interval '3 days'`, `asset_shares.expires_at` 기본값 `interval '7 days'`로 변경하고, `manna_create_invite`/`manna_create_share`가 insert 시 `now() + interval '…'`를 **직접 계산해 넣도록** 했습니다. 기존 운영 DB에는 `patch_invite_pending.sql`을 SQL Editor에서 다시 실행하면 됩니다(파일 안에 `alter table … alter column expires_at set default …`가 들어 있어 이미 만들어진 테이블에도 적용됩니다).
+  - 프론트: 링크 모달의 `3일 뒤 만료`/`7일` fallback, 카톡 멘트의 `· 링크는 3일 동안 한 번만 쓸 수 있어요.` / `· 링크는 7일 동안 볼 수 있어요.`, 만료 안내 문구(`invBad`/`shareBad`)를 함께 고쳤습니다. 화면 문구 기본값(`fallback`)만 기간을 말하고, 실제 만료 시각은 서버 `expires_at`을 그대로 표시합니다.
+  - 이미 발급된 링크는 원래 만료 시각을 그대로 유지합니다(소급 단축 없음). 새로 만드는 링크부터 3일·7일입니다.
+- 검증: `manna-bang-verify/verify-invite.py` · `verify-share.py` 통과(문구는 `까지` 표시만 확인하므로 기간 변경에 영향 없음).
+
 ### 최근 변경 (2026-12-04, 초대 링크 · 가등록 · 공유)
 
-- **매물 본인이 직접 등록하는 초대 링크**를 넣었습니다. 주선자는 매물 리스트 위 **🔗 등록 요청 링크**로 1회용 링크(`?invite=TOKEN`, 7일 만료)를 만들어 링크·카톡 멘트를 복사해 보냅니다. 받은 사람은 로그인 없이 링크에서 사진 1~5장(900px·JPEG 0.78 그대로)과 기본 정보를 올리고, 그 매물은 **📥 가등록(`status:'pending'`)** 으로 담당 주선자의 매물 리스트 위에만 나타납니다.
+- **매물 본인이 직접 등록하는 초대 링크**를 넣었습니다. 주선자는 매물 리스트 위 **🔗 등록 요청 링크**로 1회용 링크(`?invite=TOKEN`, 3일 만료)를 만들어 링크·카톡 멘트를 복사해 보냅니다. 받은 사람은 로그인 없이 링크에서 사진 1~5장(900px·JPEG 0.78 그대로)과 기본 정보를 올리고, 그 매물은 **📥 가등록(`status:'pending'`)** 으로 담당 주선자의 매물 리스트 위에만 나타납니다.
   - 프론트: `?invite=`이 있으면 게이트 대신 `#inviteScreen`을 띄웁니다(`initInvite`). 토큰 확인·제출은 `MannaCloud.inviteInfo` / `inviteSubmit`(Edge Function 호출, 로그인 불필요), 게시는 `MannaCloud.publishAsset`(`manna_publish_asset`). 링크 생성 모달은 `#inviteOverlay`(`openInviteLink`) — 히스토리·Escape 등록됨(§7.10 세 곳).
   - 가등록 매물은 `pendingAssets()`/`renderPending()`이 `#pendingBox`에 그리고, 목록(`filteredAssets`)·매칭 후보(`candidatesFor`)·카운트(`counts`)·랭킹 점수·현황판에서는 빠집니다. 상세에서는 제안·공유·리뷰·상태 변경을 숨기고 **✅ 확인 후 게시 / ✏️ 수정 / 🗑** 만 노출합니다.
   - 서버: `asset_invites` 테이블(RLS 켜고 클라이언트 권한 회수) + `manna_create_invite` + `manna_publish_asset`, `assets.status` CHECK에 `'pending'`, `manna_state()`가 pending을 담당 주선자에게만 내려 주도록 수정. **기존 운영 DB에는 `downloads/manna-bang-supabase-backup/patch_invite_pending.sql`을 SQL Editor에서 실행**하고, `manna-admin`을 다시 배포해야 합니다(`invite_info`·`invite_submit` 추가).
   - Edge Function은 사진을 `service_role`로 비공개 버킷에 올리고 `assets(agent_id=초대 주선자, status='pending')` + `asset_history`를 남깁니다. 토큰은 제출 시작 시 `used_at`으로 잠그고, 실패하면 되돌립니다.
   - 검증: `manna-bang-verify/verify-invite.py` 73항목(모의 클라우드로 초대 폼·유효성·전송 payload·만료/사용/없음 링크·링크 모달·실전 게시 경로·가등록 노출 범위·손님 모드), 기존 `verify-modaltop.py` 76/76 · `verify-dynwm.py` 167/167 · `verify-keyboard.py` 53/53.
-- **매물 1건 공개 열람 링크(`?share=TOKEN`)** 를 추가했습니다. 상세의 **🔗 정보 공유** → `manna_create_share`가 1회용 열람 링크(기본 30일, 살아 있는 링크는 재사용)를 만들고, 받은 사람은 로그인 없이 **그 매물 1건만** 봅니다.
+- **매물 1건 공개 열람 링크(`?share=TOKEN`)** 를 추가했습니다. 상세의 **🔗 정보 공유** → `manna_create_share`가 1회용 열람 링크(기본 7일, 살아 있는 링크는 재사용)를 만들고, 받은 사람은 로그인 없이 **그 매물 1건만** 봅니다.
   - 프론트: `?share=`이면 게이트·앱을 숨기고 `#shareScreen`만 띄웁니다(`initShare`, `renderShare`). **`MODE='guest'`로 시작**해 손님 모드와 같은 규칙(동적 워터마크·사진 저장/공유 버튼 없음·우클릭/끌기 차단·라이트박스 도구 숨김)을 그대로 씁니다. 갤러리는 좌우 화살표·스와이프·인디케이터, 사진 탭 → 라이트박스(핀치 확대) — `openLightbox`가 이제 `lightAsset`에 연 매물을 기억해 상세 모달 없이도 넘길 수 있습니다.
   - 공개 범위: Edge Function `share_view`가 **공개 항목만 골라서** 내려보냅니다(성별·출생연도·키·거주/근무·직업/직장·MBTI·흡연/음주·태그·바라는 조건·추가정보·주선자 코멘트·공개 마담 리뷰·담당 주선자 이름/이모지·사진 2시간 서명 URL). **비고(memo)·진행 히스토리·비공개 리뷰는 쿼리에서도 선택하지 않습니다.** `status='pending'`·만료·중지·삭제된 링크는 사유와 함께 안내 화면만 보여 줍니다.
   - `#shareOverlay`(정보 공유 모달)는 상세 시트 위에 겹쳐 열리므로 `#inviteOverlay,#shareOverlay{z-index:72}`로 올렸습니다. 히스토리(`histEnter('assetlink')`)·popstate·Escape 세 곳에 등록됨. 모달에서 **🔒 공유 중지**(`manna_revoke_share`, confirm 후)도 가능합니다.

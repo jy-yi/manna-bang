@@ -6258,7 +6258,7 @@ function inviteKakaoText(url, name){
     '',
     url,
     '',
-    '· 링크는 7일 동안 한 번만 쓸 수 있어요.',
+    '· 링크는 3일 동안 한 번만 쓸 수 있어요.',
     '· 사진과 정보는 비공개로 보관되고, 지우면 함께 삭제돼요.'
   ].join('\n');
 }
@@ -6278,7 +6278,7 @@ function renderInviteLinkModal(){
     '<p class="ivl-hint">링크를 받은 분이 사진과 기본 정보를 직접 올리면 <b>📥 가등록</b>으로 내 매물 리스트에 들어옵니다. 내용을 확인하고 게시하면 다른 주선자에게도 공개됩니다.</p>' +
     '<div class="ivl-link" id="ivlLink">' + esc(d.url) + '</div>' +
     '<p class="ivl-meta">' + esc(me ? me.name : '') + ' 주선자 명의 · ' +
-      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '7일 뒤 만료') + ' · 한 번만 사용</p>' +
+      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '3일 뒤 만료') + ' · 한 번만 사용</p>' +
     '<div class="ivl-btns">' +
       '<button type="button" class="btn primary" data-ivl="copy-link">📋 링크 복사</button>' +
       '<div class="ivl-row">' +
@@ -6689,7 +6689,7 @@ async function submitInvite(e){
     }
     if(r && r.valid === false){
       if(r.reason === 'used') invBad('이미 사용된 링크예요', '한 링크로는 한 번만 등록할 수 있어요. 내용을 고치고 싶다면 주선자에게 말씀해 주세요.');
-      else if(r.reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 7일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
+      else if(r.reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 3일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
       else invBad('링크를 사용할 수 없어요', '주선자에게 새 링크를 요청해 주세요.');
       return;
     }
@@ -6735,7 +6735,7 @@ async function initInvite(){
     var r = await CLOUD.inviteInfo(INVITE_TOKEN);
     if(!r || r.valid !== true){
       var reason = r && r.reason;
-      if(reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 7일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
+      if(reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 3일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
       else if(reason === 'used') invBad('이미 사용된 링크예요', '한 링크로는 한 번만 등록할 수 있어요. 내용을 고치고 싶다면 주선자에게 말씀해 주세요.');
       else if(reason === 'missing') invBad('링크가 올바르지 않아요', '받은 링크를 그대로 다시 열어 주세요.');
       else invBad('링크를 찾을 수 없어요', '주소가 잘못되었거나 링크가 삭제되었어요. 주선자에게 새 링크를 요청해 주세요.');
@@ -6754,7 +6754,7 @@ async function initInvite(){
 }
 
 /* ================= 매물 1건 공개 공유 (?share=TOKEN) =================
-   ① 주선자: 상세의 🔗 정보 공유 → manna_create_share 로 1회용 열람 링크(기본 30일)를 만든다.
+   ① 주선자: 상세의 🔗 정보 공유 → manna_create_share 로 1회용 열람 링크(기본 7일)를 만든다.
    ② 받은 사람: 로그인 없이 그 매물 1건만 본다(사진·공개 마담 리뷰 포함, 비고·히스토리·비공개 리뷰 제외).
    ③ 사진은 손님 모드와 같은 동적 워터마크 + 저장·공유 버튼 없음 + 우클릭·끌기·길게 누르기 차단. */
 
@@ -6774,7 +6774,7 @@ function assetShareKakaoText(url, a){
     '',
     url,
     '',
-    '· 링크는 30일 동안 볼 수 있어요.'
+    '· 링크는 7일 동안 볼 수 있어요.'
   ].join('\n');
 }
 
@@ -6792,7 +6792,7 @@ function renderAssetShareModal(){
     '<p class="ivl-hint">이 링크를 받은 사람은 <b>로그인 없이 이 매물 1건만</b> 볼 수 있어요. 비고·진행 기록·비공개 리뷰는 보이지 않고, 사진에는 열람 시각·기기 워터마크가 찍힙니다.</p>' +
     '<div class="ivl-link" id="shlLink">' + esc(d.url) + '</div>' +
     '<p class="ivl-meta">' + (a ? esc(assetTitle(a)) + ' · ' : '') +
-      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '30일') + ' · ' +
+      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '7일') + ' · ' +
       (d.reused ? '기존 링크를 이어서 씁니다' : '새로 만들었어요') + '</p>' +
     '<div class="ivl-btns">' +
       '<button type="button" class="btn primary" data-shl="copy-link">📋 링크 복사</button>' +
@@ -7047,7 +7047,7 @@ async function initShare(){
     var r = await CLOUD.shareView(SHARE_TOKEN);
     if(!r || r.valid !== true){
       var reason = r && r.reason;
-      if(reason === 'expired') shareBad('링크가 만료되었어요', '공유 링크는 30일 동안만 볼 수 있어요. 담당 주선자에게 새 링크를 요청해 주세요.');
+      if(reason === 'expired') shareBad('링크가 만료되었어요', '공유 링크는 7일 동안만 볼 수 있어요. 담당 주선자에게 새 링크를 요청해 주세요.');
       else if(reason === 'revoked') shareBad('공유가 중지된 링크예요', '주선자가 이 링크의 공유를 중지했어요. 필요하면 담당 주선자에게 다시 요청해 주세요.');
       else if(reason === 'not_ready') shareBad('아직 공개되지 않은 매물이에요', '담당 주선자가 내용을 확인하고 공개한 뒤에 볼 수 있어요.');
       else if(reason === 'missing') shareBad('링크가 올바르지 않아요', '받은 링크를 그대로 다시 열어 주세요.');
