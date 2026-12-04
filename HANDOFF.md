@@ -61,11 +61,18 @@
 
 > 스키마를 바꿀 때는 **키 이름의 `.v3`를 올리고 `migrate()`(1701)에 이전 데이터 보정을 추가**하세요. 기존 사용자(주선자들)의 브라우저에 데이터가 남아 있습니다.
 
+### 최근 변경 (2026-12-04, 정보 공유 멘트에 매물 요약)
+
+- **🔗 정보 공유 멘트(`assetShareKakaoText`)에 매물 요약을 넣었습니다.** 받는 사람이 링크를 열기 전에 대략적인 정보를 먼저 봅니다. 담당 주선자와 비고(`memo`)는 빼고, **매물에 실제로 입력된 항목만** `· ` 줄로 넣습니다(나이·키·MBTI / 거주·근무 / 직업·직장 / 흡연·음주 / 매력 태그 / 바라는 조건 / 추가 정보 / 주선자 코멘트 — 미입력 항목은 줄째로 생략).
+  - 함수: `assetShareSpecLines(a)` = `shareSpecCore(a) + shareSpecExtra(a, {noMemo:true})`. `shareSpecExtra`에 `opt.noMemo`를 추가했고, 기존 호출부(📋 정보 복사·제안·문의·신규 알림)는 인자를 안 넘기므로 동작이 그대로입니다(`담당 주선자` 줄은 `opt.full`일 때만).
+  - 멘트는 `헤드 → 빈 줄 → 스펙 줄들 → 빈 줄 → 링크 → · 사진 포함 상세 프로필 (7일 동안 열람 가능)` 구조이고, **스펙이 하나도 없으면 빈 줄을 만들지 않습니다**.
+  - 검증: `manna-bang-verify/verify-share.py` 64항목(멘트 스펙 줄·담당 주선자/비고 제외·옛 안내 문구 없음·요청 예시 문자열 일치 포함).
+
 ### 최근 변경 (2026-12-04, 링크 유효기간 3일 · 7일)
 
 - **유효기간을 줄였습니다.** 등록 요청 링크(`?invite=`)는 **7일 → 3일**, 정보 공유 링크(`?share=`)는 **30일 → 7일**. 판단은 서버가 하므로 실제 만료는 DB의 `expires_at`이 결정합니다.
   - 서버: `asset_invites.expires_at` 기본값 `interval '3 days'`, `asset_shares.expires_at` 기본값 `interval '7 days'`로 변경하고, `manna_create_invite`/`manna_create_share`가 insert 시 `now() + interval '…'`를 **직접 계산해 넣도록** 했습니다. 기존 운영 DB에는 `patch_invite_pending.sql`을 SQL Editor에서 다시 실행하면 됩니다(파일 안에 `alter table … alter column expires_at set default …`가 들어 있어 이미 만들어진 테이블에도 적용됩니다).
-  - 프론트: 링크 모달의 `3일 뒤 만료`/`7일` fallback, 카톡 멘트의 `· 링크는 3일 동안 한 번만 쓸 수 있어요.` / `· 링크는 7일 동안 볼 수 있어요.`, 만료 안내 문구(`invBad`/`shareBad`)를 함께 고쳤습니다. 화면 문구 기본값(`fallback`)만 기간을 말하고, 실제 만료 시각은 서버 `expires_at`을 그대로 표시합니다.
+  - 프론트: 링크 모달의 `3일 뒤 만료`/`7일` fallback, 카톡 멘트의 `· 링크는 3일 동안 한 번만 쓸 수 있어요.`(초대) / `· 사진 포함 상세 프로필 (7일 동안 열람 가능)`(정보 공유), 만료 안내 문구(`invBad`/`shareBad`)를 함께 고쳤습니다. 화면 문구 기본값(`fallback`)만 기간을 말하고, 실제 만료 시각은 서버 `expires_at`을 그대로 표시합니다.
   - 이미 발급된 링크는 원래 만료 시각을 그대로 유지합니다(소급 단축 없음). 새로 만드는 링크부터 3일·7일입니다.
 - 검증: `manna-bang-verify/verify-invite.py` · `verify-share.py` 통과(문구는 `까지` 표시만 확인하므로 기간 변경에 영향 없음).
 
@@ -82,7 +89,7 @@
   - 공개 범위: Edge Function `share_view`가 **공개 항목만 골라서** 내려보냅니다(성별·출생연도·키·거주/근무·직업/직장·MBTI·흡연/음주·태그·바라는 조건·추가정보·주선자 코멘트·공개 마담 리뷰·담당 주선자 이름/이모지·사진 2시간 서명 URL). **비고(memo)·진행 히스토리·비공개 리뷰는 쿼리에서도 선택하지 않습니다.** `status='pending'`·만료·중지·삭제된 링크는 사유와 함께 안내 화면만 보여 줍니다.
   - `#shareOverlay`(정보 공유 모달)는 상세 시트 위에 겹쳐 열리므로 `#inviteOverlay,#shareOverlay{z-index:72}`로 올렸습니다. 히스토리(`histEnter('assetlink')`)·popstate·Escape 세 곳에 등록됨. 모달에서 **🔒 공유 중지**(`manna_revoke_share`, confirm 후)도 가능합니다.
   - 서버: `asset_shares`(token·asset_id·created_by·expires_at·revoked_at, RLS + 권한 회수, 매물 삭제 시 cascade) + `manna_create_share`/`manna_revoke_share`. 링크는 **담당 주선자(또는 방장)만** 만들 수 있습니다.
-  - 검증: `manna-bang-verify/verify-share.py` 49항목(공유 페이지 렌더·워터마크·저장 버튼 없음·화살표/스와이프/라이트박스·우클릭/끌기 차단·비고/히스토리 미노출·만료/중지/미공개/없음 안내·상세 공유 버튼·모달·중지·가등록/손님 비노출).
+  - 검증: `manna-bang-verify/verify-share.py` 64항목(공유 페이지 렌더·워터마크·저장 버튼 없음·화살표/스와이프/라이트박스·우클릭/끌기 차단·비고/히스토리 미노출·만료/중지/미공개/없음 안내·상세 공유 버튼·모달·중지·가등록/손님 비노출·정보 공유 멘트 스펙 줄).
 
 ### 최근 변경 (2026-11-23, 키보드·기본값)
 

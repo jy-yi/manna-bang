@@ -3181,8 +3181,10 @@ function shareSpecCore(a){
   return out;
 }
 /* 작성된 특징·조건 — 흡연·음주 / 매력 태그 / 바라는 조건 / 추가 정보 / 비고 / 주선자 코멘트.
-   입력된 항목만 줄을 만들고, 비어 있는 항목은 통째로 생략한다(미입력 '미입력' 표기 금지). */
-function shareSpecExtra(a){
+   입력된 항목만 줄을 만들고, 비어 있는 항목은 통째로 생략한다(미입력 '미입력' 표기 금지).
+   opt.noMemo = 비고를 뺀다(🔗 정보 공유 멘트는 주선자만 보는 메모를 빼고 보낸다). */
+function shareSpecExtra(a, opt){
+  opt = opt || {};
   var out = [], ox = [];
   if(a.smoke) ox.push('흡연 ' + a.smoke);
   if(a.drink) ox.push('음주 ' + a.drink);
@@ -3196,8 +3198,10 @@ function shareSpecExtra(a){
     var k = oneLine(e && e.label), v = oneLine(e && e.value);
     if(k && v) out.push('· ' + k + ': ' + v);
   });
-  var memo = oneLine(a.memo);
-  if(memo) out.push('· 비고: ' + memo);
+  if(!opt.noMemo){
+    var memo = oneLine(a.memo);
+    if(memo) out.push('· 비고: ' + memo);
+  }
   var cm = oneLine(a.comment);
   if(cm) out.push('· 주선자 코멘트: ' + cm);
   return out;
@@ -6764,18 +6768,19 @@ var assetShareBusy = false;
 function assetShareUrlOf(token){
   return inviteBaseUrl() + '?share=' + encodeURIComponent(token);
 }
+/* 🔗 정보 공유 멘트 — 링크를 열기 전에 받는 사람이 대략적인 정보를 먼저 본다.
+   담당 주선자·비고는 빼고, 매물에 실제로 입력된 항목만 '· ' 줄로 넣는다(미입력 항목은 통째로 생략). */
+function assetShareSpecLines(a){
+  return a ? shareSpecCore(a).concat(shareSpecExtra(a, {noMemo:true})) : [];
+}
 function assetShareKakaoText(url, a){
   var head = a ? '💌 ' + shareAssetNo(a) + ' 소개팅 프로필을 보내드려요' : '💌 소개팅 프로필을 보내드려요';
-  return [
-    head,
-    '',
-    '아래 링크에서 사진과 기본 정보를 볼 수 있어요.',
-    '· 로그인 없이 열리는 열람 전용 링크예요.',
-    '',
-    url,
-    '',
-    '· 링크는 7일 동안 볼 수 있어요.'
-  ].join('\n');
+  var spec = assetShareSpecLines(a);
+  var lines = [head, ''].concat(spec);
+  if(spec.length) lines.push('');
+  lines.push(url);
+  lines.push('· 사진 포함 상세 프로필 (7일 동안 열람 가능)');
+  return lines.join('\n');
 }
 
 function renderAssetShareModal(){
@@ -7080,7 +7085,7 @@ renderAll();
 window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, setMode:function(m){ MODE = m; },
   get demo(){ return DEMO; },
   render:renderAll, filtered:filteredAssets, shareMessage:shareMessage, guestMessage:guestMessage, shareLink:shareLink,
-  shareSpecLines:shareSpecLines, assetProfileText:assetProfileText, saveAllPhotos:saveAllPhotos, shareAllPhotos:shareAllPhotos, canShareMany:canShareMany,
+  shareSpecLines:shareSpecLines, assetShareSpecLines:assetShareSpecLines, assetShareKakaoText:assetShareKakaoText, assetProfileText:assetProfileText, saveAllPhotos:saveAllPhotos, shareAllPhotos:shareAllPhotos, canShareMany:canShareMany,
   newAssetNotice:newAssetNotice, openNewAssetPop:openNewAssetPop, closeNewAssetPop:closeNewAssetPop,
   openAdmin:openAdmin, closeAdmin:closeAdmin,
   wmText:wmText, wmSvg:wmSvg, wmXml:wmXml, wmDevice:wmDevice, wmStamp:wmStamp,
