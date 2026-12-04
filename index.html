@@ -1083,6 +1083,8 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .sh-gender{font-size:11px;font-weight:800;color:#A9564A;background:var(--mint-soft);border-radius:99px;padding:3px 9px}
 .sh-sum{margin-top:5px;font-size:12.5px;font-weight:680;color:var(--ink-2);line-height:1.55}
 .sh-body .spec-grid{margin-top:12px}
+/* 칸 수가 홀수면 마지막 칸이 한 줄을 다 쓴다 — 남는 자리에 구분선만 비치지 않게(짝수면 그대로) */
+.sh-body .spec-grid .spec:last-child:nth-child(odd){grid-column:1 / -1}
 .sh-body .block{margin-top:14px}
 .sh-body .block h4{text-transform:none;letter-spacing:-.01em;font-size:11.5px}
 .sh-rev{background:#FBF6FB;border:1px solid #EFE3F1;border-radius:12px;padding:10px 11px;margin-top:7px}
@@ -1530,13 +1532,13 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
       <div class="invite-hero" style="padding:22px 18px 2px">
         <div class="iv-badge">🔒</div>
         <h1 id="shareBadT">링크를 사용할 수 없어요</h1>
-        <p class="iv-sub" id="shareBadS">담당 주선자에게 새 링크를 요청해 주세요.</p>
+        <p class="iv-sub" id="shareBadS">링크를 보내준 분에게 새 링크를 요청해 주세요.</p>
       </div>
       <div style="padding:0 18px 18px"><a class="btn ghost iv-wide" href="./" style="margin-top:0">만나방이 궁금하면? 둘러보기</a></div>
     </div>
 
     <div id="shareContent" hidden></div>
-    <p class="sh-foot" id="shareFoot" hidden><b>만나방</b> · 열람 전용 링크<br>궁금한 점은 담당 주선자에게 물어보세요.</p>
+    <p class="sh-foot" id="shareFoot" hidden><b>만나방</b> · 열람 전용 링크<br>궁금한 점은 링크를 보내준 분에게 물어보세요.</p>
   </div>
 </section>
 
@@ -7017,7 +7019,7 @@ function shareBad(title, sub){
   if(foot) foot.hidden = true;
   if(bad) bad.hidden = false;
   if(document.getElementById('shareBadT')) document.getElementById('shareBadT').textContent = title || '링크를 사용할 수 없어요';
-  if(document.getElementById('shareBadS')) document.getElementById('shareBadS').textContent = sub || '담당 주선자에게 새 링크를 요청해 주세요.';
+  if(document.getElementById('shareBadS')) document.getElementById('shareBadS').textContent = sub || '링크를 보내준 분에게 새 링크를 요청해 주세요.';
   shareScrollTop();
 }
 function shareNo(){ return (shareData && shareData.no) || '00'; }
@@ -7044,7 +7046,6 @@ function renderShare(){
   var d = shareData;
   if(!d) return;
   var a = d.asset || {};
-  var ag = d.agent || {};
   var n = sharePhotos.length;
   var slides = '', dots = '', nav = '';
   if(n){
@@ -7076,8 +7077,9 @@ function renderShare(){
   }).join('');
   var tags = (a.tags || []).map(function(t){ return '<span class="tag hl">' + esc(t) + '</span>'; }).join('');
   var reviews = (d.reviews || []).map(function(r){
-    return '<div class="sh-rev"><p>' + esc(r.text) + '</p><div class="by">' +
-      esc(r.byName || '주선자') + ' 주선자' + (r.at ? ' · ' + fmtDate(r.at) : '') + '</div></div>';
+    /* 주선자 이름은 쓰지 않는다 — 담당 주선자를 드러내지 않는 공유 페이지 규칙 */
+    return '<div class="sh-rev"><p>' + esc(r.text) + '</p>' +
+      (r.at ? '<div class="by">' + fmtDate(r.at) + '</div>' : '') + '</div>';
   }).join('');
 
   var html =
@@ -7090,13 +7092,13 @@ function renderShare(){
         '<div class="sh-head"><h1>매물 #' + esc(d.no || '') + '</h1>' +
           '<span class="sh-gender">' + (a.gender === 'M' ? '남성' : '여성') + '</span></div>' +
         '<p class="sh-sum">' + birthLabel(a) + ' / ' + ageOf(a) + '세 · ' + a.height + 'cm · ' + esc(a.region) + '</p>' +
+        /* 담당 주선자는 표시하지 않는다 — 링크를 받은 사람은 보내 준 사람에게 물어본다 */
         '<div class="spec-grid">' +
           '<div class="spec"><dt>나이</dt><dd>' + birthLabel(a) + ' / ' + ageOf(a) + '세</dd></div>' +
           '<div class="spec"><dt>키</dt><dd>' + a.height + 'cm</dd></div>' +
           '<div class="spec"><dt>거주지</dt><dd>' + esc(a.region) + '</dd></div>' +
           '<div class="spec"><dt>근무지</dt><dd>' + esc(a.workArea) + '</dd></div>' +
           '<div class="spec"><dt>직업 · 직장</dt><dd>' + esc(a.job) + (a.company ? ' · ' + esc(a.company) : '') + '</dd></div>' +
-          '<div class="spec"><dt>담당</dt><dd>' + esc(ag.emoji || '🌿') + ' ' + esc(ag.name || '주선자') + '</dd></div>' +
         '</div>' +
         '<div class="block"><h4>흡연 · 음주' + (a.mbti ? ' · MBTI' : '') + '</h4><div class="ox-row">' + ox + '</div></div>' +
         (wants.length
@@ -7106,8 +7108,7 @@ function renderShare(){
         (extras ? '<div class="block"><h4>추가 정보</h4><div class="opt-list">' + extras + '</div></div>' : '') +
         (tags ? '<div class="block"><h4>매력 태그</h4><div class="tags">' + tags + '</div></div>' : '') +
         (a.comment
-          ? '<div class="block"><h4>주선자 코멘트</h4><div class="quote">' + esc(a.comment) +
-            '<div class="by"><span class="av">' + esc(ag.emoji || '🌿') + '</span>' + esc(ag.name || '주선자') + ' 주선자</div></div></div>'
+          ? '<div class="block"><h4>주선자 코멘트</h4><div class="quote">' + esc(a.comment) + '</div></div>'
           : '') +
         (reviews ? '<div class="block"><h4>📝 마담 리뷰</h4>' + reviews + '</div>' : '') +
       '</div>' +
@@ -7152,11 +7153,11 @@ async function initShare(){
     var r = await CLOUD.shareView(SHARE_TOKEN);
     if(!r || r.valid !== true){
       var reason = r && r.reason;
-      if(reason === 'expired') shareBad('링크가 만료되었어요', '공유 링크는 7일 동안만 볼 수 있어요. 담당 주선자에게 새 링크를 요청해 주세요.');
-      else if(reason === 'revoked') shareBad('공유가 중지된 링크예요', '주선자가 이 링크의 공유를 중지했어요. 필요하면 담당 주선자에게 다시 요청해 주세요.');
-      else if(reason === 'not_ready') shareBad('아직 공개되지 않은 매물이에요', '담당 주선자가 내용을 확인하고 공개한 뒤에 볼 수 있어요.');
+      if(reason === 'expired') shareBad('링크가 만료되었어요', '공유 링크는 7일 동안만 볼 수 있어요. 링크를 보내준 분에게 새 링크를 요청해 주세요.');
+      else if(reason === 'revoked') shareBad('공유가 중지된 링크예요', '이 링크의 공유가 중지됐어요. 필요하면 링크를 보내준 분에게 다시 요청해 주세요.');
+      else if(reason === 'not_ready') shareBad('아직 공개되지 않은 매물이에요', '매물 내용을 확인하고 공개한 뒤에 볼 수 있어요.');
       else if(reason === 'missing') shareBad('링크가 올바르지 않아요', '받은 링크를 그대로 다시 열어 주세요.');
-      else shareBad('링크를 찾을 수 없어요', '주소가 잘못되었거나 공유가 끝난 링크예요. 담당 주선자에게 새 링크를 요청해 주세요.');
+      else shareBad('링크를 찾을 수 없어요', '주소가 잘못되었거나 공유가 끝난 링크예요. 링크를 보내준 분에게 새 링크를 요청해 주세요.');
       return;
     }
     shareData = r;
