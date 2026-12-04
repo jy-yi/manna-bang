@@ -6822,7 +6822,7 @@ async function initInvite(){
       var rem = (typeof r.remaining === 'number') ? r.remaining : Math.max(maxU - Number(r.useCount || 0), 0);
       var until = fmtDateTime(r.expiresAt);
       invEl('inviteLimitNote').textContent = (until ? until + '까지 등록 가능해요!' : '3일 동안 등록 가능해요!')
-        + ' 최대 ' + maxU + '명' + (rem ? ' · 남은 자리 ' + rem + '명' : '');
+        + ' · 최대 ' + maxU + '명' + (rem ? ' · 남은 자리 ' + rem + '명' : '');
     }
     invEl('inviteChecking').hidden = true;
     /* 같은 브라우저에서 이미 보냌다면 — 새로고침해도 실수로 두 번 보내지 않게 안내 화면을 유지 */
