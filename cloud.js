@@ -507,8 +507,8 @@
   }
 
   /* --------------------------------------------------- 초대 링크 · 가등록 */
-  /* 로그인 없이도 호출되는 두 가지(초대 화면)는 ensureFresh 를 거치지 않습니다. */
-  async function inviteCall(action, payload) {
+  /* 로그인 없이도 호출되는 액션(초대 화면·공유 열람)은 ensureFresh 를 거치지 않습니다. */
+  async function fnCall(action, payload) {
     var body = Object.assign({ action: action }, payload || {});
     var res = await sb.functions.invoke('manna-admin', { body: body });
     if (res.error) {
@@ -533,17 +533,33 @@
 
   /* 토큰 확인 → { valid, agentName, agentEmoji, expiresAt } 또는 { valid:false, reason } */
   function inviteInfo(token) {
-    return inviteCall('invite_info', { token: token });
+    return fnCall('invite_info', { token: token });
   }
 
   /* 프로필 + 사진(Data URL) 제출 → { ok, assetId } 또는 { ok:false, reason } */
   function inviteSubmit(token, profile, photos) {
-    return inviteCall('invite_submit', { token: token, profile: profile, photos: photos });
+    return fnCall('invite_submit', { token: token, profile: profile, photos: photos });
   }
 
   /* 가등록(pending) 매물 게시 */
   function publishAsset(id) {
     return rpc('manna_publish_asset', { p_id: id });
+  }
+
+  /* --------------------------------------------------- 매물 1건 공유 링크 */
+  /* 담당 주선자(또는 방장) 전용 → { token, expires_at, reused } */
+  function createShare(assetId) {
+    return rpc('manna_create_share', { p_asset_id: assetId });
+  }
+
+  /* 공유 링크 중지 */
+  function revokeShare(token) {
+    return rpc('manna_revoke_share', { p_token: token });
+  }
+
+  /* 공유 열람(로그인 불필요) → { valid, asset, agent, reviews, photos } 또는 { valid:false, reason } */
+  function shareView(token) {
+    return fnCall('share_view', { token: token });
   }
 
   /* --------------------------------------------------------- 방장 관리 */
@@ -590,6 +606,9 @@
     inviteInfo: inviteInfo,
     inviteSubmit: inviteSubmit,
     publishAsset: publishAsset,
+    createShare: createShare,
+    revokeShare: revokeShare,
+    shareView: shareView,
     insertReview: insertReview,
     updateReview: updateReview,
     deleteReview: deleteReview,

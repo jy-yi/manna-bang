@@ -1018,6 +1018,8 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 
 /* 등록 요청 링크 모달 */
 .modal.ivl{max-width:420px}
+/* 상세 시트 위에 겹쳐 열리는 모달은 항상 위에 */
+#inviteOverlay,#shareOverlay{z-index:72}
 .ivl-body{padding:12px 18px 18px;display:flex;flex-direction:column;gap:9px}
 .ivl-link{background:var(--bg-2);border:1px dashed #E4CDBD;border-radius:11px;padding:11px 12px;font-size:11.5px;line-height:1.55;
   color:var(--ink-2);word-break:break-all;font-weight:650;max-height:104px;overflow:auto;-webkit-overflow-scrolling:touch;user-select:all}
@@ -1036,6 +1038,52 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 @media (prefers-reduced-motion:reduce){
   .iv-spin{animation:none}
 }
+
+/* ============ 매물 1건 공개 열람 (?share=TOKEN) ============ */
+.share-page{position:fixed;inset:0;z-index:66;overflow:auto;-webkit-overflow-scrolling:touch;
+  padding:0 0 calc(26px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(720px 480px at 10% -10%, #FBEDE7 0%, rgba(251,237,231,0) 62%),
+    radial-gradient(680px 520px at 104% 108%, #FBE7DE 0%, rgba(251,231,222,0) 62%),
+    var(--bg)}
+.share-inner{width:100%;max-width:520px;margin:0 auto;padding:14px 14px 0}
+.sh-top{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:820;letter-spacing:-.02em;padding:2px 2px 12px}
+.sh-top .ib-mark{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:16px;
+  background:linear-gradient(140deg,#E09383,#BC6354);box-shadow:0 8px 18px rgba(212,121,106,.3)}
+.sh-lock{margin-left:auto;font-size:10.5px;font-weight:800;color:#6B5088;background:#F7F0FB;border:1px solid #EADCF3;border-radius:99px;padding:4px 9px}
+.sh-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-m);overflow:hidden}
+.sh-gallery{position:relative;aspect-ratio:3 / 4;background:linear-gradient(150deg,#F7E9E0,#F2DED2);overflow:hidden;
+  -webkit-touch-callout:none;user-select:none}
+.sh-slide{position:absolute;inset:0;opacity:0;transition:opacity .18s;pointer-events:none}
+.sh-slide.on{opacity:1;pointer-events:auto}
+.sh-slide img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
+.sh-nophoto{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;
+  font-size:12px;font-weight:700;color:#9A8378;text-align:center;line-height:1.5}
+.sh-arrow{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:99px;
+  background:rgba(255,255,255,.88);display:grid;place-items:center;font-size:17px;font-weight:900;color:#3A2D28;z-index:3;
+  box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.sh-arrow.l{left:8px} .sh-arrow.r{right:8px}
+.sh-arrow:active{transform:translateY(-50%) scale(.96)}
+.sh-dots{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:4px;z-index:3}
+.sh-dots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.55);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sh-dots i.on{width:16px;background:#fff}
+.sh-wmnote{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:9px;font-weight:750;
+  color:rgba(255,255,255,.94);text-shadow:0 1px 4px rgba(0,0,0,.5);z-index:3;letter-spacing:.01em}
+.sh-body{padding:15px 16px 20px}
+.sh-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sh-head h1{font-size:21px;font-weight:850;letter-spacing:-.045em}
+.sh-gender{font-size:11px;font-weight:800;color:#A9564A;background:var(--mint-soft);border-radius:99px;padding:3px 9px}
+.sh-sum{margin-top:5px;font-size:12.5px;font-weight:680;color:var(--ink-2);line-height:1.55}
+.sh-body .spec-grid{margin-top:12px}
+.sh-body .block{margin-top:14px}
+.sh-body .block h4{text-transform:none;letter-spacing:-.01em;font-size:11.5px}
+.sh-rev{background:#FBF6FB;border:1px solid #EFE3F1;border-radius:12px;padding:10px 11px;margin-top:7px}
+.sh-rev p{font-size:12px;line-height:1.62;color:var(--ink-2)}
+.sh-rev .by{margin-top:6px;font-size:10.5px;font-weight:750;color:#7A5E8F}
+.sh-foot{margin:14px 6px 0;text-align:center;font-size:10.5px;font-weight:650;color:var(--muted);line-height:1.65}
+.sh-foot b{color:var(--ink-2)}
+@media (max-width:430px){ .share-inner{padding:12px 12px 0} .sh-body{padding:14px 14px 18px} }
+@media (prefers-reduced-motion:reduce){ .sh-slide{transition:none} }
 </style>
 </head>
 <body>
@@ -1459,12 +1507,44 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
   </div>
 </div>
 
+<!-- ================= SHARE (매물 1건 공개 열람 · 비로그인) ================= -->
+<section class="share-page" id="shareScreen" hidden>
+  <div class="share-inner">
+    <div class="sh-top"><span class="ib-mark">🏠</span><span>만나방</span><span class="sh-lock">🔒 열람 전용</span></div>
+
+    <div class="sh-card" id="shareChecking">
+      <div class="iv-load"><span class="iv-spin" aria-hidden="true"></span><span>공유 링크를 확인하고 있어요…</span></div>
+    </div>
+
+    <div class="sh-card" id="shareBad" hidden>
+      <div class="invite-hero" style="padding:22px 18px 2px">
+        <div class="iv-badge">🔒</div>
+        <h1 id="shareBadT">링크를 사용할 수 없어요</h1>
+        <p class="iv-sub" id="shareBadS">담당 주선자에게 새 링크를 요청해 주세요.</p>
+      </div>
+      <div style="padding:0 18px 18px"><a class="btn ghost iv-wide" href="./" style="margin-top:0">만나방이 궁금하면? 둘러보기</a></div>
+    </div>
+
+    <div id="shareContent" hidden></div>
+    <p class="sh-foot" id="shareFoot" hidden><b>만나방</b> · 열람 전용 링크<br>궁금한 점은 담당 주선자에게 물어보세요.</p>
+  </div>
+</section>
+
 <!-- ================= 등록 요청 링크 모달 ================= -->
 <div class="overlay" id="inviteOverlay" hidden>
   <div class="modal ivl" role="dialog" aria-modal="true" aria-labelledby="ivlTitle">
     <button class="modal-x" data-close aria-label="닫기">✕</button>
     <div class="form-head"><h2 id="ivlTitle">🔗 등록 요청 링크</h2></div>
     <div class="ivl-body" id="ivlBody"></div>
+  </div>
+</div>
+
+<!-- ================= 정보 공유(매물 1건) 링크 모달 ================= -->
+<div class="overlay" id="shareOverlay" hidden>
+  <div class="modal ivl" role="dialog" aria-modal="true" aria-labelledby="shlTitle">
+    <button class="modal-x" data-close aria-label="닫기">✕</button>
+    <div class="form-head"><h2 id="shlTitle">🔗 정보 공유</h2></div>
+    <div class="ivl-body" id="shlBody"></div>
   </div>
 </div>
 
@@ -2018,6 +2098,7 @@ function canManage(a){ return !isGuest() && !!a && a.agent === state.session; }
 function actAllowed(act, a){
   if(isGuest()) return act === 'slide' || act === 'share' || act === 'copy' || act === 'zoom' || act === 'copy-profile';
   if(act === 'publish') return !!a && a.status === 'pending' && a.agent === state.session;
+  if(act === 'share-link') return !!a && a.status !== 'pending' && a.agent === state.session;
   if((act === 'status' || act === 'memo' || act === 'edit' || act === 'delete' ||
       act === 'delete-cancel' || act === 'delete-confirm') && a.agent !== state.session) return false;
   return true;
@@ -3548,6 +3629,9 @@ function renderDetail(){
       /* 사진 저장·공유는 갤러리 좌상단 한 곳으로 모았다 — 여기에는 정보 복사만 둔다 */
       '<div class="dacts">' +
         '<button type="button" class="act-pill" data-action="copy-profile">📋 정보 복사</button>' +
+        ((owner && !pending)
+          ? '<button type="button" class="act-pill" data-action="share-link">🔗 정보 공유</button>'
+          : '') +
       '</div>' +
 
       '<div class="spec-grid">' +
@@ -3636,6 +3720,7 @@ window.addEventListener('popstate', function(){
   if(pop && !pop.hidden){ closeEmojiPop(true); return; }
   if(!document.getElementById('newAssetOverlay').hidden){ closeNewAssetPop(true); return; }
   if(!document.getElementById('inviteOverlay').hidden){ closeInviteLink(true); return; }
+  if(!document.getElementById('shareOverlay').hidden){ closeAssetShare(true); return; }
   if(!document.getElementById('adminOverlay').hidden){ closeAdmin(true); return; }
   if(!document.getElementById('formOverlay').hidden){
     /* 뒤로가기로 닫을 때도 작성 중이면 확인 — 취소하면 방금 사라진 엔트리를 되돌려 모달을 유지한다 */
@@ -3658,7 +3743,7 @@ window.addEventListener('popstate', function(){
    실제 보이는 높이(visualViewport)보다 크다. 그래서 페이지 맨 위의 매물을 열면 92vh 시트가 화면보다 커져
    상단의 사진·일괄 저장/공유·× 버튼이 주소창 위로 잘려 나갔다(아래쪽 매물은 스크롤하면서 주소창이 접혀
    가려지지 않았다). 모달을 열 때마다 실제 보이는 높이를 기준으로 다시 잡아 화면 위로 넘치지 않게 한다. */
-var SHEET_OVERLAYS = ['detailOverlay', 'formOverlay', 'adminOverlay', 'newAssetOverlay', 'inviteOverlay'];
+var SHEET_OVERLAYS = ['detailOverlay', 'formOverlay', 'adminOverlay', 'newAssetOverlay', 'inviteOverlay', 'shareOverlay'];
 
 function visibleViewport(){
   var vv = window.visualViewport;
@@ -4470,12 +4555,14 @@ function addPhotoFiles(files){
 var lightOpen = false;
 var lightPushed = false;
 var lightIdx = 0;
+var lightAsset = null;   /* 라이트박스에 지금 보이는 매물(공유 페이지처럼 상세 모달 없이 여는 경우 대비) */
 function openLightbox(a, i){
   var ph = photosOf(a);
   if(!ph.length) return;
   if(i < 0) i = ph.length - 1;
   if(i >= ph.length) i = 0;
   lightIdx = i;
+  lightAsset = a;
   var img = document.getElementById('lightboxImg');
   document.getElementById('lightboxImg').src = ph[i];
   img.alt = assetTitle(a) + ' 사진 ' + (i + 1);
@@ -4516,7 +4603,7 @@ function closeLightbox(noHist){
   lightPushed = false;
 }
 function moveLightbox(dir){
-  var a = getAsset(detailId);
+  var a = lightAsset || getAsset(detailId);
   var ph = photosOf(a);
   if(ph.length < 2) return;
   openLightbox(a, lightIdx + dir);
@@ -5550,6 +5637,8 @@ detailOverlay.addEventListener('click', function(e){
     openForm(id);
   } else if(act === 'publish'){
     publishAsset(detailId);
+  } else if(act === 'share-link'){
+    openAssetShareLink(detailId);
   } else if(act === 'delete'){
     deleteArmed = !deleteArmed; proposalOpen = false;
     renderDetail();
@@ -5628,7 +5717,13 @@ document.getElementById('photoGrid').addEventListener('click', function(e){
   document.addEventListener('contextmenu', function(e){
     if(!isGuest()) return;
     var t = e.target;
-    if(t && t.closest && t.closest('#lightboxImg, #detailContent .gallery')) e.preventDefault();
+    if(t && t.closest && t.closest('#lightboxImg, #detailContent .gallery, #shareGallery, #shareContent .sh-slide')) e.preventDefault();
+  }, false);
+  /* 공유 열람 페이지: 사진 끌기·길게 눌러 저장 막기 */
+  document.addEventListener('dragstart', function(e){
+    if(!isGuest()) return;
+    var t = e.target;
+    if(t && t.closest && t.closest('#shareGallery, #shareContent .sh-slide, #lightboxImg')) e.preventDefault();
   }, false);
 })();
 
@@ -5923,6 +6018,7 @@ document.addEventListener('keydown', function(e){
     if(pop && !pop.hidden){ closeEmojiPop(); return; }
     if(!document.getElementById('newAssetOverlay').hidden){ closeNewAssetPop(); return; }
     if(!document.getElementById('inviteOverlay').hidden){ closeInviteLink(); return; }
+    if(!document.getElementById('shareOverlay').hidden){ closeAssetShare(); return; }
     if(!document.getElementById('adminOverlay').hidden){ closeAdmin(); return; }
     if(!document.getElementById('formOverlay').hidden){ requestCloseForm(); return; }
     if(!detailOverlay.hidden){ closeDetail(); return; }
@@ -6657,6 +6753,328 @@ async function initInvite(){
   }
 }
 
+/* ================= 매물 1건 공개 공유 (?share=TOKEN) =================
+   ① 주선자: 상세의 🔗 정보 공유 → manna_create_share 로 1회용 열람 링크(기본 30일)를 만든다.
+   ② 받은 사람: 로그인 없이 그 매물 1건만 본다(사진·공개 마담 리뷰 포함, 비고·히스토리·비공개 리뷰 제외).
+   ③ 사진은 손님 모드와 같은 동적 워터마크 + 저장·공유 버튼 없음 + 우클릭·끌기·길게 누르기 차단. */
+
+var assetShareData = null;
+var assetShareBusy = false;
+
+function assetShareUrlOf(token){
+  return inviteBaseUrl() + '?share=' + encodeURIComponent(token);
+}
+function assetShareKakaoText(url, a){
+  var head = a ? '💌 ' + shareAssetNo(a) + ' 소개팅 프로필을 보내드려요' : '💌 소개팅 프로필을 보내드려요';
+  return [
+    head,
+    '',
+    '아래 링크에서 사진과 기본 정보를 볼 수 있어요.',
+    '· 로그인 없이 열리는 열람 전용 링크예요.',
+    '',
+    url,
+    '',
+    '· 링크는 30일 동안 볼 수 있어요.'
+  ].join('\n');
+}
+
+function renderAssetShareModal(){
+  var body = document.getElementById('shlBody');
+  if(!body) return;
+  var d = assetShareData;
+  if(!d || !d.url){
+    body.innerHTML = '<div class="form-err" style="min-height:0">링크 정보가 없어요. 다시 만들어 주세요.</div>' +
+      '<div class="ivl-btns"><button type="button" class="btn ghost" data-shl="close">닫기</button></div>';
+    return;
+  }
+  var a = getAsset(d.assetId);
+  body.innerHTML =
+    '<p class="ivl-hint">이 링크를 받은 사람은 <b>로그인 없이 이 매물 1건만</b> 볼 수 있어요. 비고·진행 기록·비공개 리뷰는 보이지 않고, 사진에는 열람 시각·기기 워터마크가 찍힙니다.</p>' +
+    '<div class="ivl-link" id="shlLink">' + esc(d.url) + '</div>' +
+    '<p class="ivl-meta">' + (a ? esc(assetTitle(a)) + ' · ' : '') +
+      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '30일') + ' · ' +
+      (d.reused ? '기존 링크를 이어서 씁니다' : '새로 만들었어요') + '</p>' +
+    '<div class="ivl-btns">' +
+      '<button type="button" class="btn primary" data-shl="copy-link">📋 링크 복사</button>' +
+      '<div class="ivl-row">' +
+        '<button type="button" class="btn kakao" data-shl="share">💬 카톡으로 보내기</button>' +
+        '<button type="button" class="btn ghost" data-shl="copy-msg">📋 멘트 복사</button>' +
+      '</div>' +
+      '<div class="ivl-row">' +
+        '<button type="button" class="btn ghost" data-shl="revoke">🔒 공유 중지</button>' +
+        '<button type="button" class="btn ghost" data-shl="close">닫기</button>' +
+      '</div>' +
+    '</div>';
+}
+
+async function openAssetShareLink(id){
+  var a = getAsset(id);
+  if(!a || isGuest()) return;
+  if(DEMO || !CLOUD){ toast('실전 모드에서만 정보 공유 링크를 만들 수 있어요'); return; }
+  if(a.status === 'pending'){ toast('가등록 매물은 게시한 뒤에 공유할 수 있어요'); return; }
+  if(!canManage(a)){ toast('담당 주선자만 공유 링크를 만들 수 있어요'); return; }
+  if(assetShareBusy) return;
+  assetShareBusy = true;
+  var ov = document.getElementById('shareOverlay');
+  var body = document.getElementById('shlBody');
+  body.innerHTML = '<div class="iv-load"><span class="iv-spin" aria-hidden="true"></span><span>공유 링크를 만드는 중…</span></div>';
+  if(ov.hidden){
+    ov.hidden = false;
+    document.body.style.overflow = 'hidden';
+    fitSheet('shareOverlay');
+    histEnter('assetlink');
+  }
+  try {
+    var r = await CLOUD.createShare(id);
+    var token = r && (r.token || (r.data && r.data.token));
+    if(!token) throw new Error('공유 링크를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    assetShareData = {
+      token: token,
+      expiresAt: r.expires_at || r.expiresAt,
+      reused: !!r.reused,
+      url: assetShareUrlOf(token),
+      assetId: id
+    };
+    renderAssetShareModal();
+  } catch(e) {
+    body.innerHTML = '<div class="form-err" style="min-height:0">' + esc(cloudMsg(e)) + '</div>' +
+      '<div class="ivl-btns"><button type="button" class="btn ghost" data-shl="close">닫기</button></div>';
+  } finally {
+    assetShareBusy = false;
+  }
+}
+
+function closeAssetShare(noHist){
+  var ov = document.getElementById('shareOverlay');
+  if(!ov || ov.hidden) return;
+  ov.hidden = true;
+  document.body.style.overflow = '';
+  if(noHist !== true) histLeave();
+}
+
+document.getElementById('shareOverlay').addEventListener('click', function(e){
+  if(e.target === this || (e.target.closest && e.target.closest('[data-close]'))){ closeAssetShare(); return; }
+  var b = e.target.closest('[data-shl]');
+  if(!b) return;
+  var act = b.getAttribute('data-shl');
+  if(act === 'close'){ closeAssetShare(); return; }
+  var d = assetShareData;
+  if(!d) return;
+  var a = getAsset(d.assetId);
+  if(act === 'copy-link'){
+    copyText(d.url).then(function(ok){ toast(ok ? '공유 링크를 복사했어요 📋' : '복사에 실패했어요. 링크를 길게 눌러 복사해 주세요'); });
+  } else if(act === 'copy-msg'){
+    copyText(assetShareKakaoText(d.url, a)).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '복사에 실패했어요'); });
+  } else if(act === 'share'){
+    var text = assetShareKakaoText(d.url, a);
+    if(navigator.share){
+      navigator.share({ text: text }).catch(function(){});
+    } else {
+      copyText(text).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '공유를 지원하지 않아요'); });
+    }
+  } else if(act === 'revoke'){
+    var ask = '이 공유 링크를 끊을까요? 지금 이 링크로 보고 있는 사람도 더는 열 수 없게 됩니다.';
+    var yes = false;
+    try { yes = window.confirm(ask); } catch(ex){ yes = false; }
+    if(!yes) return;
+    b.disabled = true;
+    CLOUD.revokeShare(d.token).then(function(){
+      toast('공유 링크를 끊었어요 🔒');
+      closeAssetShare();
+    }).catch(function(err){
+      b.disabled = false;
+      toast(cloudMsg(err));
+    });
+  }
+});
+
+/* ----------------------------------------------------------------
+   공유 열람 페이지 (?share=TOKEN) — 로그인 없이 매물 1건만
+   ---------------------------------------------------------------- */
+var SHARE_TOKEN = null;
+try { SHARE_TOKEN = new URLSearchParams(window.location.search).get('share'); } catch(e){ SHARE_TOKEN = null; }
+
+var shareData = null;
+var sharePhotos = [];
+var shareIdx = 0;
+var shareSwipeBound = false;
+
+function shareScrollTop(){
+  var s = document.getElementById('shareScreen');
+  if(s) s.scrollTop = 0;
+  try { window.scrollTo(0, 0); } catch(e){}
+}
+function shareBad(title, sub){
+  var chk = document.getElementById('shareChecking'), bad = document.getElementById('shareBad');
+  var content = document.getElementById('shareContent'), foot = document.getElementById('shareFoot');
+  if(chk) chk.hidden = true;
+  if(content) content.hidden = true;
+  if(foot) foot.hidden = true;
+  if(bad) bad.hidden = false;
+  if(document.getElementById('shareBadT')) document.getElementById('shareBadT').textContent = title || '링크를 사용할 수 없어요';
+  if(document.getElementById('shareBadS')) document.getElementById('shareBadS').textContent = sub || '담당 주선자에게 새 링크를 요청해 주세요.';
+  shareScrollTop();
+}
+function shareNo(){ return (shareData && shareData.no) || '00'; }
+function shareLightAsset(){
+  return { id: 'p' + String(Number(shareNo()) || 0), photos: sharePhotos.slice() };
+}
+function shareSlide(i){
+  var n = sharePhotos.length;
+  if(n < 2) return;
+  shareIdx = ((i % n) + n) % n;
+  var gal = document.getElementById('shareGallery');
+  if(!gal) return;
+  Array.prototype.forEach.call(gal.querySelectorAll('.sh-slide'), function(s, k){
+    s.classList.toggle('on', k === shareIdx);
+  });
+  Array.prototype.forEach.call(gal.querySelectorAll('.sh-dots i'), function(d, k){
+    d.classList.toggle('on', k === shareIdx);
+  });
+  var wm = document.getElementById('shareWm');
+  if(wm) paintWm(wm, shareNo());   /* 사진을 넘길 때마다 열람 시각을 새로 찍는다 */
+}
+
+function renderShare(){
+  var d = shareData;
+  if(!d) return;
+  var a = d.asset || {};
+  var ag = d.agent || {};
+  var n = sharePhotos.length;
+  var slides = '', dots = '', nav = '';
+  if(n){
+    slides = sharePhotos.map(function(src, i){
+      return '<div class="sh-slide' + (i === shareIdx ? ' on' : '') + '" data-simg="' + i + '">' +
+        '<img src="' + esc(src) + '" alt="매물 사진 ' + (i + 1) + '"></div>';
+    }).join('');
+    for(var i = 0; i < n; i++) dots += '<i class="' + (i === shareIdx ? 'on' : '') + '"></i>';
+    if(n > 1){
+      nav = '<button type="button" class="sh-arrow l" data-snav="-1" aria-label="이전 사진">‹</button>' +
+            '<button type="button" class="sh-arrow r" data-snav="1" aria-label="다음 사진">›</button>';
+    }
+  } else {
+    slides = '<div class="sh-slide on"><div class="sh-nophoto"><span style="font-size:26px">📷</span><span>사진을 준비하고 있어요</span></div></div>';
+  }
+
+  var ox = '';
+  ox += a.smoke
+    ? '<span class="ox-big">흡연 <b class="' + (a.smoke === 'O' ? 'o' : 'x') + '">' + a.smoke + '</b></span>'
+    : '<span class="ox-big none">흡연 미입력</span>';
+  ox += a.drink
+    ? '<span class="ox-big">음주 <b class="' + (a.drink === 'O' ? 'o' : 'x') + '">' + a.drink + '</b></span>'
+    : '<span class="ox-big none">음주 미입력</span>';
+  if(a.mbti) ox += '<span class="ox-big mb"><b>' + esc(a.mbti) + '</b></span>';
+
+  var wants = cleanWants(a.wants || []);
+  var extras = (a.extras || []).map(function(e){
+    return '<div class="opt-row"><span class="k">' + esc(e.label) + '</span><span class="v">' + esc(e.value) + '</span></div>';
+  }).join('');
+  var tags = (a.tags || []).map(function(t){ return '<span class="tag hl">' + esc(t) + '</span>'; }).join('');
+  var reviews = (d.reviews || []).map(function(r){
+    return '<div class="sh-rev"><p>' + esc(r.text) + '</p><div class="by">' +
+      esc(r.byName || '주선자') + ' 주선자' + (r.at ? ' · ' + fmtDate(r.at) : '') + '</div></div>';
+  }).join('');
+
+  var html =
+    '<div class="sh-card">' +
+      '<div class="sh-gallery" id="shareGallery">' + slides + nav +
+        (n ? '<div class="wm-layer" id="shareWm" aria-hidden="true"></div>' : '') +
+        (n > 1 ? '<div class="sh-dots">' + dots + '</div>' : '') +
+      '</div>' +
+      '<div class="sh-body">' +
+        '<div class="sh-head"><h1>매물 #' + esc(d.no || '') + '</h1>' +
+          '<span class="sh-gender">' + (a.gender === 'M' ? '남성' : '여성') + '</span></div>' +
+        '<p class="sh-sum">' + birthLabel(a) + ' / ' + ageOf(a) + '세 · ' + a.height + 'cm · ' + esc(a.region) + '</p>' +
+        '<div class="spec-grid">' +
+          '<div class="spec"><dt>나이</dt><dd>' + birthLabel(a) + ' / ' + ageOf(a) + '세</dd></div>' +
+          '<div class="spec"><dt>키</dt><dd>' + a.height + 'cm</dd></div>' +
+          '<div class="spec"><dt>거주지</dt><dd>' + esc(a.region) + '</dd></div>' +
+          '<div class="spec"><dt>근무지</dt><dd>' + esc(a.workArea) + '</dd></div>' +
+          '<div class="spec"><dt>직업 · 직장</dt><dd>' + esc(a.job) + (a.company ? ' · ' + esc(a.company) : '') + '</dd></div>' +
+          '<div class="spec"><dt>담당</dt><dd>' + esc(ag.emoji || '🌿') + ' ' + esc(ag.name || '주선자') + '</dd></div>' +
+        '</div>' +
+        '<div class="block"><h4>흡연 · 음주' + (a.mbti ? ' · MBTI' : '') + '</h4><div class="ox-row">' + ox + '</div></div>' +
+        (wants.length
+          ? '<div class="block"><h4>💘 바라는 조건</h4><div class="wish-list">' +
+            wants.map(function(w){ return '<span class="wish-chip">' + esc(w) + '</span>'; }).join('') + '</div></div>'
+          : '') +
+        (extras ? '<div class="block"><h4>추가 정보</h4><div class="opt-list">' + extras + '</div></div>' : '') +
+        (tags ? '<div class="block"><h4>매력 태그</h4><div class="tags">' + tags + '</div></div>' : '') +
+        (a.comment
+          ? '<div class="block"><h4>주선자 코멘트</h4><div class="quote">' + esc(a.comment) +
+            '<div class="by"><span class="av">' + esc(ag.emoji || '🌿') + '</span>' + esc(ag.name || '주선자') + ' 주선자</div></div></div>'
+          : '') +
+        (reviews ? '<div class="block"><h4>📝 마담 리뷰</h4>' + reviews + '</div>' : '') +
+      '</div>' +
+    '</div>';
+
+  var box = document.getElementById('shareContent');
+  box.innerHTML = html;
+  var wm = document.getElementById('shareWm');
+  if(wm) paintWm(wm, d.no || '');
+  if(!shareSwipeBound){
+    bindSwipe(document.getElementById('shareGallery'), function(dir){ shareSlide(shareIdx + dir); });
+    shareSwipeBound = true;
+  }
+}
+
+async function initShare(){
+  MODE = 'guest';   /* 워터마크·저장 차단·라이트박스 도구 숨김을 손님 모드와 같은 규칙으로 */
+  var scr = document.getElementById('shareScreen');
+  if(scr) scr.hidden = false;
+  var gate = document.getElementById('gate');
+  if(gate) gate.hidden = true;
+  var app = document.getElementById('app');
+  if(app) app.hidden = true;
+  bootSplash(false);
+  document.body.style.overflow = '';
+
+  document.getElementById('shareChecking').hidden = false;
+  document.getElementById('shareBad').hidden = true;
+  document.getElementById('shareContent').hidden = true;
+  document.getElementById('shareFoot').hidden = true;
+
+  if(!CLOUD){
+    shareBad('지금은 링크를 열 수 없어요', '서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.');
+    return;
+  }
+  if(!SHARE_TOKEN){
+    shareBad('링크가 올바르지 않아요', '공유 링크 주소에 토큰이 없어요. 받은 링크를 그대로 다시 열어 주세요.');
+    return;
+  }
+
+  try {
+    var r = await CLOUD.shareView(SHARE_TOKEN);
+    if(!r || r.valid !== true){
+      var reason = r && r.reason;
+      if(reason === 'expired') shareBad('링크가 만료되었어요', '공유 링크는 30일 동안만 볼 수 있어요. 담당 주선자에게 새 링크를 요청해 주세요.');
+      else if(reason === 'revoked') shareBad('공유가 중지된 링크예요', '주선자가 이 링크의 공유를 중지했어요. 필요하면 담당 주선자에게 다시 요청해 주세요.');
+      else if(reason === 'not_ready') shareBad('아직 공개되지 않은 매물이에요', '담당 주선자가 내용을 확인하고 공개한 뒤에 볼 수 있어요.');
+      else if(reason === 'missing') shareBad('링크가 올바르지 않아요', '받은 링크를 그대로 다시 열어 주세요.');
+      else shareBad('링크를 찾을 수 없어요', '주소가 잘못되었거나 공유가 끝난 링크예요. 담당 주선자에게 새 링크를 요청해 주세요.');
+      return;
+    }
+    shareData = r;
+    sharePhotos = Array.isArray(r.photos) ? r.photos.filter(Boolean) : [];
+    shareIdx = 0;
+    document.getElementById('shareChecking').hidden = true;
+    renderShare();
+    document.getElementById('shareContent').hidden = false;
+    document.getElementById('shareFoot').hidden = false;
+    shareScrollTop();
+  } catch(e) {
+    shareBad('링크를 확인하지 못했어요', cloudMsg(e));
+  }
+}
+
+document.getElementById('shareContent').addEventListener('click', function(e){
+  if(clickAfterSwipe()) return;   /* 스와이프 끝에 따라오는 tap 무시 */
+  var img = e.target.closest('[data-simg]');
+  if(img){ openLightbox(shareLightAsset(), Number(img.getAttribute('data-simg')) || 0); return; }
+  var nav = e.target.closest('[data-snav]');
+  if(nav){ shareSlide(shareIdx + Number(nav.getAttribute('data-snav'))); return; }
+});
+
 /* boot */
 renderAll();
 window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, setMode:function(m){ MODE = m; },
@@ -6745,7 +7163,7 @@ async function bootGate(tryNo){
   renderGateChips();
 }
 
-if(INVITE_TOKEN) initInvite(); else bootGate();
+if(INVITE_TOKEN) initInvite(); else if(SHARE_TOKEN) initShare(); else bootGate();
 })();
 </script>
 </body>
