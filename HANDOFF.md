@@ -61,6 +61,23 @@
 
 > 스키마를 바꿀 때는 **키 이름의 `.v3`를 올리고 `migrate()`(1701)에 이전 데이터 보정을 추가**하세요. 기존 사용자(주선자들)의 브라우저에 데이터가 남아 있습니다.
 
+### 최근 변경 (2026-12-04, 타 주선자 정보 공유 · 가등록 임시 번호 · 등록 요청 버튼 · 초대 링크 다회용)
+
+- **🔗 정보 공유를 모든 주선자의 정식 매물로 열었습니다.** 상세 `.dacts`의 조건을 `owner && !pending` → `!guest && !pending`으로, `actAllowed('share-link')`와 `openAssetShareLink`의 `canManage` 차단도 제거했습니다. 손님 모드와 가등록(`pending`)은 그대로 막힙니다.
+  - **🔒 공유 중지**는 담당 주선자·방장·그 링크를 만든 주선자만 보입니다(`canRevokeAssetShare`). 서버 `manna_create_share`는 링크를 돌려줄 때 `created_by`도 함께 주고, 화면은 `created_by === state.session`으로 판단합니다(옛 서버 판은 `reused:false`면 내가 만든 것으로 봅니다). 서버 `manna_revoke_share`도 담당 주선자·방장·`created_by` 셋만 허용하도록 `assets.agent_id` 검사를 더했습니다.
+- **가등록은 임시 번호(`d1`, `d2`…), 정식 번호는 게시할 때 발급합니다.** `public.pending_asset_seq` + `manna_next_pending_asset_id()`(service_role 전용)로 번호를 만들고, `invite_submit`이 `assets(id='dN', status='pending')`으로 저장합니다. `manna_publish_asset`은 `d%`일 때 `p || nextval('asset_seq')`로 **id를 바꾸고** `{id: 새 번호}`를 돌려줍니다 → 프론트는 상세 제목·토스트를 `매물 #34`·`34번 매물로 게시됐어요`로 바꾸고 `detailId`도 새 번호로 옮깁니다. 가등록을 지워도 정식 번호가 비지 않습니다.
+  - `assets.id`를 참조하는 FK(`matches.a_id/b_id`·`reviews.asset_id`·`asset_invites.asset_id`·`asset_shares.asset_id`·`asset_history.asset_id`)에 **`on update cascade`**를 걸어(패치 7번 DO 블록) 히스토리·초대·공유가 번호를 따라갑니다. `on delete` 동작은 그대로입니다. Storage 사진 경로(`d1/…`)는 그대로 두고 서명 URL로 읽습니다.
+  - 화면 표기: `assetTitle()`이 `pending` + `d`번호면 **`임시 #01`** 로 보여 줍니다(가등록 섬·상세 제목).
+- **`🔗 등록 요청` 버튼을 `＋ 매물 등록` 왼쪽으로 옮겼습니다.** `.panel-head` 안 `.ph-btns`(`display:contents`)에 넣어 두 버튼이 같은 줄·같은 높이(`btn sm`)로 서고, 등록 요청만 **피치 아웃라인**(`.btn.subtle`)으로 구분합니다. 430px 이하에서는 헤더의 `30건` 숫자를 숨겨 375px에서도 한 줄에 들어갑니다.
+  - 주의: 클래스명 `.invite`는 초대 페이지 전체(`.invite{position:fixed;inset:0}`)와 겹칩니다 — 서브 버튼에는 `.btn.subtle`을 쓰세요.
+- **초대 링크(`?invite=`)를 다회용으로 바꿨습니다 — 3일 동안 최대 20명.**
+  - DB: `asset_invites`에 `max_uses`(기본 20, 1~100)·`use_count`·`revoked_at` 추가(기존 행에는 `add column if not exists`, 예전 `used_at`만 있던 링크는 `use_count=1`로 올려 닫힙니다). `assets.invite_token`으로 어느 링크에서 들어온 가등록인지 추적합니다.
+  - 함수: `manna_create_invite(p_note, p_max_uses)`(기본 20으로 클램프), `manna_revoke_invite(p_token)`(발급 주선자·방장), **`manna_claim_invite(p_token, p_delta)`** — `revoked_at is null and expires_at > now() and use_count < max_uses` 조건부 UPDATE 한 번으로 +1(동시 제출에도 정원 초과 없음), 실패 시 `-1`로 되돌림. service_role 전용입니다.
+  - Edge Function: `invite_info`가 `expired | revoked | full | not_found` 사유와 `maxUses·useCount·remaining·expiresAt`을 돌려주고, `invite_submit`은 `manna_claim_invite`로 선점한 뒤 가등록을 만듭니다(실패하면 `release()`가 `-1`).
+  - 프론트: 모달에 `2026.12.07 15:20까지 · 최대 20명 등록 가능 (지금 N명)` + **🔒 링크 중지**, 카톡 멘트에 `· {만료 일시}까지 등록 가능해요!` + `· 이 링크로는 최대 20명까지 등록할 수 있어요.`, 초대 페이지 상단에 만료 일시·남은 자리 안내. 같은 브라우저에서 새로고침하면 `localStorage('manna.inviteDone.<token>')`로 **이미 보냈다는 안내 화면**을 유지합니다(중복 제출 방지).
+- **검증**: `verify-share.py` 74/74(타 주선자 공유·남의 링크 재사용 시 중지 숨김 포함), `verify-invite.py` 106/106(임시 번호 `임시 #01`→`매물 #93`·링크 모달 만료/20명/중지·초대 페이지 만료 안내·새로고침 중복 방지·버튼 한 줄 배치), `verify-modaltop.py` 76/76, `verify-dynwm.py` 167/167. SQL은 `pglast`로 문장·PL/pgSQL 본문 파싱 통과(`patch_invite_pending.sql` 49문, `schema.sql` 122문).
+- **Supabase 반영 순서**: ① SQL Editor에서 `downloads/manna-bang-supabase-backup/patch_invite_pending.sql` 실행 → ② `manna-admin` Edge Function 재배포(`invite_info`·`invite_submit` 변경, `--no-verify-jwt`) → ③ GitHub Pages 배포 확인.
+
 ### 최근 변경 (2026-12-04, 정보 공유 멘트에 매물 요약)
 
 - **🔗 정보 공유 멘트(`assetShareKakaoText`)에 매물 요약을 넣었습니다.** 받는 사람이 링크를 열기 전에 대략적인 정보를 먼저 봅니다. 담당 주선자와 비고(`memo`)는 빼고, **매물에 실제로 입력된 항목만** `· ` 줄로 넣습니다(나이·키·MBTI / 거주·근무 / 직업·직장 / 흡연·음주 / 매력 태그 / 바라는 조건 / 추가 정보 / 주선자 코멘트 — 미입력 항목은 줄째로 생략).

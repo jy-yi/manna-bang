@@ -991,9 +991,18 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .iv-done-rows b{color:#A95344;font-weight:800}
 
 /* 등록 요청 링크 줄 (매물 리스트 상단) */
-.invite-row{display:flex;margin:-2px 0 10px}
-.invite-row .btn{flex:1;justify-content:center;gap:5px}
-.invite-row .btn span{color:var(--muted);font-weight:650;font-size:11.5px}
+/* 매물 리스트 헤더의 버튼 두 개 — 🔗 등록 요청(서브) + ＋ 매물 등록(메인) */
+.ph-btns{display:contents}
+.ph-btns[hidden]{display:none !important}
+/* 서브 버튼(🔗 등록 요청) — 메인의 그라데이션과 구분되는 피치 아웃라인 */
+.btn.subtle{background:var(--mint-soft);border-color:#F0D3C9;color:var(--mint-ink);box-shadow:none;font-weight:760}
+.btn.subtle:hover{background:#FDF3EF;border-color:#E7BFB0;box-shadow:var(--shadow-s)}
+@media (max-width:430px){
+  .panel-head{gap:7px}
+  .panel-head h2{font-size:15.5px}
+  .panel-head h2 small{display:none}          /* 탭에 같은 숫자가 있어 폭을 아깝니다 */
+  .panel-head .btn.sm{padding:8px 10px;font-size:12px}
+}
 
 /* 가등록(pending) — 주선자 본인에게만 보이는 섹션 */
 .st-pending{background:#F7EEE3;color:#8A6746}
@@ -1033,7 +1042,6 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
   .invite{padding:20px 14px calc(26px + env(safe-area-inset-bottom))}
   .invite-card{padding:16px}
   .iv-grid{gap:8px}
-  #inviteRow .btn span{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   .iv-spin{animation:none}
@@ -1121,6 +1129,7 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
         <p class="iv-kicker">💌 초대 링크</p>
         <h1>내 프로필 등록</h1>
         <p class="iv-sub">사진과 기본 정보를 남겨 주시면 <b id="inviteAgentName">주선자</b> 님이 확인한 뒤 만나방에 게시합니다. 게시 전에는 나와 담당 주선자만 볼 수 있어요.</p>
+        <p class="iv-note" id="inviteLimitNote" style="margin-top:8px"></p>
       </div>
 
       <form class="invite-card" id="inviteForm" autocomplete="off" novalidate>
@@ -1253,6 +1262,7 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
         <span>· 내용을 고치거나 지우고 싶으면 담당 주선자에게 말씀해 주세요.</span>
         <span>· 사진과 정보는 비공개 서버에 보관되고, 삭제하면 함께 지워집니다.</span>
       </div>
+      <p class="iv-note" id="inviteDoneAgain" hidden></p>
     </div>
   </div>
 </section>
@@ -1378,10 +1388,10 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
       <div class="panel-head">
         <h2>🏠 매물 리스트 <small id="headCount">30건</small></h2>
         <span class="spacer"></span>
+        <span class="ph-btns" id="inviteRow">
+          <button type="button" class="btn subtle sm" id="btnInvite" title="본인에게 프로필 등록을 부탁할 때" aria-label="등록 요청 링크 만들기">🔗 등록 요청</button>
+        </span>
         <button class="btn primary sm" id="btnNew">＋ 매물 등록</button>
-      </div>
-      <div class="invite-row" id="inviteRow">
-        <button type="button" class="btn ghost sm" id="btnInvite">🔗 등록 요청 링크 <span>· 본인에게 프로필 등록을 부탁할 때</span></button>
       </div>
       <div class="chips" id="chips"></div>
       <div class="filters">
@@ -2098,7 +2108,8 @@ function canManage(a){ return !isGuest() && !!a && a.agent === state.session; }
 function actAllowed(act, a){
   if(isGuest()) return act === 'slide' || act === 'share' || act === 'copy' || act === 'zoom' || act === 'copy-profile';
   if(act === 'publish') return !!a && a.status === 'pending' && a.agent === state.session;
-  if(act === 'share-link') return !!a && a.status !== 'pending' && a.agent === state.session;
+  /* 정보 공유(매물 1건 열람 링크)는 로그인한 주선자라면 누구의 매물이든 만들 수 있다 — 가등록(pending)만 제외 */
+  if(act === 'share-link') return !!a && a.status !== 'pending';
   if((act === 'status' || act === 'memo' || act === 'edit' || act === 'delete' ||
       act === 'delete-cancel' || act === 'delete-confirm') && a.agent !== state.session) return false;
   return true;
@@ -2165,7 +2176,13 @@ function assetNo(a){
   var n = String((a && a.id) || '').replace(/[^0-9]/g, '') || '0';
   return n.length < 2 ? '0' + n : n;
 }
-function assetTitle(a){ return '매물 #' + assetNo(a); }
+/* 가등록(pending)은 정식 매물 번호를 아직 쓰지 않고 임시 번호(d1, d2…)로 보관한다 —
+   게시(✅ 확인 후 게시)하는 순간 서버가 정식 번호(p34…)를 발급하므로 화면에서는 '임시 #01'로 구분해 보여 준다. */
+function isPendingAssetId(a){ return /^d\d+$/.test(String((a && a.id) || '')); }
+function assetTitle(a){
+  if(a && a.status === 'pending' && isPendingAssetId(a)) return '임시 #' + assetNo(a);
+  return '매물 #' + assetNo(a);
+}
 function today(){
   var d = new Date();
   var m = String(d.getMonth()+1); if(m.length<2) m='0'+m;
@@ -3633,7 +3650,8 @@ function renderDetail(){
       /* 사진 저장·공유는 갤러리 좌상단 한 곳으로 모았다 — 여기에는 정보 복사만 둔다 */
       '<div class="dacts">' +
         '<button type="button" class="act-pill" data-action="copy-profile">📋 정보 복사</button>' +
-        ((owner && !pending)
+        /* 정보 공유는 담당 주선자 매물뿐 아니라 다른 주선자의 정식 매물도 가능(가등록·손님 제외) */
+        ((!guest && !pending)
           ? '<button type="button" class="act-pill" data-action="share-link">🔗 정보 공유</button>'
           : '') +
       '</div>' +
@@ -4036,7 +4054,9 @@ async function deleteAsset(id){
   toast(assetTitle(a) + '을 삭제했어요' + (related.length ? ' (매칭 ' + related.length + '건 정리)' : ''));
 }
 
-/* 가등록 매물 게시 — 내 담당 pending → available (+ 히스토리 한 줄은 서버가 남긴다) */
+/* 가등록 매물 게시 — 내 담당 pending → available (+ 히스토리 한 줄은 서버가 남긴다)
+   가등록은 임시 번호(d1, d2…)로 보관되고, 게시하는 순간 서버(manna_publish_asset)가
+   정식 매물 번호(p34…)를 발급한다. 반환된 새 번호로 상세 모달·목록을 바꿔 준다. */
 var publishingId = null;
 async function publishAsset(id){
   var a = getAsset(id);
@@ -4047,21 +4067,26 @@ async function publishAsset(id){
   if(btn){ btn.disabled = true; btn.textContent = '게시하는 중…'; }
 
   if(DEMO){
+    var demoId = isPendingAssetId(a) ? ('p' + (state.seq.asset++)) : id;
+    a.id = demoId;
     a.status = 'available';
     a.history.unshift({at: today(), by: agentName(state.session), text: '📥 가등록 매물 확인 후 게시 (매칭가능)'});
     save(); renderAll();
-    if(detailId === id) renderDetail();
+    if(detailId === id) detailId = demoId;
+    if(detailId) renderDetail();
     publishingId = null;
-    toast(assetTitle(a) + '을 게시했어요 🎉 이제 주선자 모두에게 보여요');
+    toast(shareAssetNo(a) + '로 게시됐어요 🎉 이제 주선자 모두에게 보여요');
     return;
   }
 
   try {
-    await CLOUD.publishAsset(id);
+    var r = await CLOUD.publishAsset(id);
+    var newId = (r && (r.id || (r.data && r.data.id))) || id;
     await reloadState();
     renderAll();
+    if(detailId === id) detailId = newId;   /* d1 → p34 로 바뀌어도 같은 매물의 상세를 이어서 보여 준다 */
     if(detailId) renderDetail();
-    toast(assetTitle(a) + '을 게시했어요 🎉 이제 주선자 모두에게 보여요');
+    toast(shareAssetNo(getAsset(newId) || a) + '로 게시됐어요 🎉 이제 주선자 모두에게 보여요');
   } catch(e){
     toast(cloudMsg(e));
     if(btn){ btn.disabled = false; btn.textContent = '✅ 확인 후 게시'; }
@@ -6239,6 +6264,7 @@ document.getElementById('admAdd').addEventListener('click', async function(){
 
 var inviteLinkData = null;
 var inviteLinkBusy = false;
+var INVITE_MAX_USES = 20;   /* 초대 링크는 3일 동안 기본 20명까지 (서버에서 1~100 으로 제한) */
 
 function inviteBaseUrl(){
   return window.location.href.split('#')[0].split('?')[0];
@@ -6252,8 +6278,12 @@ function fmtDateTime(v){
   function p(n){ return (n < 10 ? '0' : '') + n; }
   return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
-/* 카톡 멘트 — '#'(해시태그 오인) 없이, 빈 줄로 문단, '· ' 항목 줄 (기존 공유 문구 규칙) */
-function inviteKakaoText(url, name){
+/* 카톡 멘트 — '#'(해시태그 오인) 없이, 빈 줄로 문단, '· ' 항목 줄 (기존 공유 문구 규칙)
+   언제까지 쓸 수 있는지(한국시간)를 실제 만료 일시로 보여 준다 — 재사용 링크를 받는 사람이 바로 알 수 있게. */
+function inviteKakaoText(url, name, maxUses, expiresAt){
+  var n = Number(maxUses) || INVITE_MAX_USES;
+  var until = fmtDateTime(expiresAt);
+  var untilLine = until ? '· ' + until + '까지 등록 가능해요!' : '· 링크는 3일 동안 쓸 수 있어요.';
   return [
     '💌 ' + (name || '주선자') + ' 주선자님이 만나방에 초대했어요',
     '',
@@ -6262,9 +6292,19 @@ function inviteKakaoText(url, name){
     '',
     url,
     '',
-    '· 링크는 3일 동안 한 번만 쓸 수 있어요.',
+    untilLine,
+    '· 이 링크로는 최대 ' + n + '명까지 등록할 수 있어요.',
     '· 사진과 정보는 비공개로 보관되고, 지우면 함께 삭제돼요.'
   ].join('\n');
+}
+
+/* 같은 브라우저에서 초대 링크로 이미 보냈는지 — 새로고침 때 실수로 두 번 보내지 않게 */
+function inviteDoneKey(token){ return 'manna.inviteDone.' + token; }
+function inviteDoneLocally(token){
+  try { return !!window.localStorage.getItem(inviteDoneKey(token)); } catch(e){ return false; }
+}
+function markInviteDone(token){
+  try { window.localStorage.setItem(inviteDoneKey(token), String(Date.now())); } catch(e){}
 }
 
 function renderInviteLinkModal(){
@@ -6282,7 +6322,9 @@ function renderInviteLinkModal(){
     '<p class="ivl-hint">링크를 받은 분이 사진과 기본 정보를 직접 올리면 <b>📥 가등록</b>으로 내 매물 리스트에 들어옵니다. 내용을 확인하고 게시하면 다른 주선자에게도 공개됩니다.</p>' +
     '<div class="ivl-link" id="ivlLink">' + esc(d.url) + '</div>' +
     '<p class="ivl-meta">' + esc(me ? me.name : '') + ' 주선자 명의 · ' +
-      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '3일 뒤 만료') + ' · 한 번만 사용</p>' +
+      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '3일 뒤 만료') +
+      ' · 최대 ' + (Number(d.maxUses) || INVITE_MAX_USES) + '명 등록 가능' +
+      (typeof d.useCount === 'number' ? ' (지금 ' + d.useCount + '명)' : '') + '</p>' +
     '<div class="ivl-btns">' +
       '<button type="button" class="btn primary" data-ivl="copy-link">📋 링크 복사</button>' +
       '<div class="ivl-row">' +
@@ -6290,7 +6332,10 @@ function renderInviteLinkModal(){
         '<button type="button" class="btn ghost" data-ivl="copy-msg">📋 멘트 복사</button>' +
       '</div>' +
       '<div class="ivl-row">' +
-        '<button type="button" class="btn ghost" data-ivl="new">🔄 새 링크 만들기</button>' +
+        '<button type="button" class="btn ghost" data-ivl="revoke">🔒 링크 중지</button>' +
+        '<button type="button" class="btn ghost" data-ivl="new">🔄 새 링크</button>' +
+      '</div>' +
+      '<div class="ivl-row">' +
         '<button type="button" class="btn ghost" data-ivl="close">닫기</button>' +
       '</div>' +
     '</div>';
@@ -6311,11 +6356,17 @@ async function openInviteLink(){
     histEnter('invitelink');
   }
   try {
-    var r = await CLOUD.createInvite('');
+    var r = await CLOUD.createInvite('', INVITE_MAX_USES);
     var token = r && (r.token || (r.data && r.data.token));
     var exp = r && (r.expires_at || r.expiresAt);
     if(!token) throw new Error('링크를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-    inviteLinkData = { token: token, expiresAt: exp, url: inviteUrlOf(token) };
+    inviteLinkData = {
+      token: token,
+      expiresAt: exp,
+      maxUses: Number((r && (r.max_uses || r.maxUses)) || INVITE_MAX_USES),
+      useCount: Number((r && (r.use_count != null ? r.use_count : r.useCount)) || 0),
+      url: inviteUrlOf(token)
+    };
     renderInviteLinkModal();
   } catch(e) {
     body.innerHTML = '<div class="form-err" style="min-height:0">' + esc(cloudMsg(e)) + '</div>' +
@@ -6349,14 +6400,28 @@ document.getElementById('inviteOverlay').addEventListener('click', function(e){
   if(act === 'copy-link'){
     copyText(d.url).then(function(ok){ toast(ok ? '링크를 복사했어요 📋 카톡에 붙여넣기 하세요' : '복사에 실패했어요. 링크를 길게 눌러 복사해 주세요'); });
   } else if(act === 'copy-msg'){
-    copyText(inviteKakaoText(d.url, me ? me.name : '')).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '복사에 실패했어요'); });
+    copyText(inviteKakaoText(d.url, me ? me.name : '', d.maxUses, d.expiresAt)).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '복사에 실패했어요'); });
   } else if(act === 'share-link'){
-    var text = inviteKakaoText(d.url, me ? me.name : '');
+    var text = inviteKakaoText(d.url, me ? me.name : '', d.maxUses, d.expiresAt);
     if(navigator.share){
       navigator.share({ text: text }).catch(function(){});
     } else {
       copyText(text).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '공유를 지원하지 않아요'); });
     }
+  } else if(act === 'revoke'){
+    var ask = '이 초대 링크를 지금 끊을까요? 이미 받은 분도 더는 등록할 수 없게 됩니다.';
+    var yes = false;
+    try { yes = window.confirm(ask); } catch(ex){ yes = false; }
+    if(!yes) return;
+    b.disabled = true;
+    CLOUD.revokeInvite(d.token).then(function(){
+      toast('초대 링크를 끊었어요 🔒');
+      inviteLinkData = null;
+      closeInviteLink();
+    }).catch(function(err){
+      b.disabled = false;
+      toast(cloudMsg(err));
+    });
   }
 });
 
@@ -6684,6 +6749,7 @@ async function submitInvite(e){
     var photos = await fitInvitePhotos(invPhotos);
     var r = await CLOUD.inviteSubmit(INVITE_TOKEN, profile, photos);
     if(r && r.ok){
+      markInviteDone(INVITE_TOKEN);
       invEl('inviteMain').hidden = true;
       invEl('inviteBad').hidden = true;
       invEl('inviteChecking').hidden = true;
@@ -6740,6 +6806,8 @@ async function initInvite(){
     if(!r || r.valid !== true){
       var reason = r && r.reason;
       if(reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 3일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
+      else if(reason === 'revoked') invBad('중지된 링크예요', '주선자가 이 링크를 끊었어요. 새 링크를 요청해 주세요.');
+      else if(reason === 'full') invBad('정원이 모두 찼어요', '이 링크로 받을 수 있는 등록 요청 수를 다 썼어요. 주선자에게 새 링크를 요청해 주세요.');
       else if(reason === 'used') invBad('이미 사용된 링크예요', '한 링크로는 한 번만 등록할 수 있어요. 내용을 고치고 싶다면 주선자에게 말씀해 주세요.');
       else if(reason === 'missing') invBad('링크가 올바르지 않아요', '받은 링크를 그대로 다시 열어 주세요.');
       else invBad('링크를 찾을 수 없어요', '주소가 잘못되었거나 링크가 삭제되었어요. 주선자에게 새 링크를 요청해 주세요.');
@@ -6749,7 +6817,25 @@ async function initInvite(){
     var nm = r.agentName || '주선자';
     if(invEl('inviteAgentName')) invEl('inviteAgentName').textContent = nm;
     if(invEl('inviteDoneAgent')) invEl('inviteDoneAgent').textContent = nm;
+    if(invEl('inviteLimitNote')){
+      var maxU = Number(r.maxUses || INVITE_MAX_USES);
+      var rem = (typeof r.remaining === 'number') ? r.remaining : Math.max(maxU - Number(r.useCount || 0), 0);
+      var until = fmtDateTime(r.expiresAt);
+      invEl('inviteLimitNote').textContent = (until ? until + '까지 등록 가능해요!' : '3일 동안 등록 가능해요!')
+        + ' 최대 ' + maxU + '명' + (rem ? ' · 남은 자리 ' + rem + '명' : '');
+    }
     invEl('inviteChecking').hidden = true;
+    /* 같은 브라우저에서 이미 보냌다면 — 새로고침해도 실수로 두 번 보내지 않게 안내 화면을 유지 */
+    if(inviteDoneLocally(INVITE_TOKEN)){
+      invEl('inviteMain').hidden = true;
+      invEl('inviteDone').hidden = false;
+      if(invEl('inviteDoneAgain')){
+        invEl('inviteDoneAgain').hidden = false;
+        invEl('inviteDoneAgain').textContent = '이 브라우저에서는 이미 등록 요청을 보냈어요. 같은 내용을 다시 보낼 필요는 없어요. 수정하고 싶으면 주선자에게 말씀해 주세요.';
+      }
+      invScrollTop();
+      return;
+    }
     invEl('inviteMain').hidden = false;
     invScrollTop();
   } catch(ex) {
@@ -6783,6 +6869,16 @@ function assetShareKakaoText(url, a){
   return lines.join('\n');
 }
 
+/* 🔒 공유 중지 권한 — 담당 주선자(방장 포함) 또는 이 링크를 만든 주선자만 끊을 수 있다.
+   (서버 manna_revoke_share 도 같은 기준으로 막지만, 화면에서도 눌리지 않게 미리 가린다) */
+function canRevokeAssetShare(a){
+  var d = assetShareData;
+  if(!d) return false;
+  if(canManage(a)) return true;
+  if(d.createdBy) return d.createdBy === state.session;
+  return !d.reused;   /* 만든 사람을 알려 주지 않는 예전 서버 판: 방금 새로 만든 링크만 본인 것으로 본다 */
+}
+
 function renderAssetShareModal(){
   var body = document.getElementById('shlBody');
   if(!body) return;
@@ -6806,7 +6902,7 @@ function renderAssetShareModal(){
         '<button type="button" class="btn ghost" data-shl="copy-msg">📋 멘트 복사</button>' +
       '</div>' +
       '<div class="ivl-row">' +
-        '<button type="button" class="btn ghost" data-shl="revoke">🔒 공유 중지</button>' +
+        (canRevokeAssetShare(a) ? '<button type="button" class="btn ghost" data-shl="revoke">🔒 공유 중지</button>' : '') +
         '<button type="button" class="btn ghost" data-shl="close">닫기</button>' +
       '</div>' +
     '</div>';
@@ -6817,7 +6913,6 @@ async function openAssetShareLink(id){
   if(!a || isGuest()) return;
   if(DEMO || !CLOUD){ toast('실전 모드에서만 정보 공유 링크를 만들 수 있어요'); return; }
   if(a.status === 'pending'){ toast('가등록 매물은 게시한 뒤에 공유할 수 있어요'); return; }
-  if(!canManage(a)){ toast('담당 주선자만 공유 링크를 만들 수 있어요'); return; }
   if(assetShareBusy) return;
   assetShareBusy = true;
   var ov = document.getElementById('shareOverlay');
@@ -6837,6 +6932,7 @@ async function openAssetShareLink(id){
       token: token,
       expiresAt: r.expires_at || r.expiresAt,
       reused: !!r.reused,
+      createdBy: r.created_by || '',   /* 서버가 알려 주는 링크 만든 주선자 — 공유 중지 버튼 판단용 */
       url: assetShareUrlOf(token),
       assetId: id
     };
@@ -6878,6 +6974,10 @@ document.getElementById('shareOverlay').addEventListener('click', function(e){
       copyText(text).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '공유를 지원하지 않아요'); });
     }
   } else if(act === 'revoke'){
+    if(!canRevokeAssetShare(a)){
+      toast('담당 주선자나 이 링크를 만든 주선자만 중지할 수 있어요');
+      return;
+    }
     var ask = '이 공유 링크를 끊을까요? 지금 이 링크로 보고 있는 사람도 더는 열 수 없게 됩니다.';
     var yes = false;
     try { yes = window.confirm(ask); } catch(ex){ yes = false; }

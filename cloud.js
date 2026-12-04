@@ -532,9 +532,14 @@
     return res.data || {};
   }
 
-  /* 초대 링크 만들기(주선자 전용) → { token, expires_at } */
-  function createInvite(note) {
-    return rpc('manna_create_invite', { p_note: note || '' });
+  /* 초대 링크 만들기(주선자 전용 · 3일 · 기본 20명) → { token, expires_at, max_uses, use_count } */
+  function createInvite(note, maxUses) {
+    return rpc('manna_create_invite', { p_note: note || '', p_max_uses: maxUses || 20 });
+  }
+
+  /* 초대 링크 중지(발급 주선자·방장) */
+  function revokeInvite(token) {
+    return rpc('manna_revoke_invite', { p_token: token });
   }
 
   /* 토큰 확인 → { valid, agentName, agentEmoji, expiresAt } 또는 { valid:false, reason } */
@@ -547,7 +552,7 @@
     return fnCall('invite_submit', { token: token, profile: profile, photos: photos });
   }
 
-  /* 가등록(pending) 매물 게시 */
+  /* 가등록(pending) 매물 게시 → { id } (가등록은 임시 번호 d1… 이고, 게시할 때 서버가 정식 번호 p34… 를 발급합니다) */
   function publishAsset(id) {
     return rpc('manna_publish_asset', { p_id: id });
   }
@@ -609,6 +614,7 @@
     setStage: setStage,
     deleteAsset: deleteAsset,
     createInvite: createInvite,
+    revokeInvite: revokeInvite,
     inviteInfo: inviteInfo,
     inviteSubmit: inviteSubmit,
     publishAsset: publishAsset,
