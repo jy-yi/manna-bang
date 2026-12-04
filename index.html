@@ -667,7 +667,7 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .form-sec::after{content:'';flex:1;height:1px;background:var(--line)}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field.wide{grid-column:1 / -1}
-.field label{font-size:11.5px;font-weight:750;color:var(--ink-2);display:flex;align-items:center;gap:4px}
+.field label{font-size:11.5px;font-weight:750;color:var(--ink-2);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .field label em{font-style:normal;color:var(--coral);font-weight:800}
 .field input,.field select,.field textarea{
   background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:10px 11px;font-size:13px;outline:none;width:100%;transition:.14s;
@@ -805,7 +805,7 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .appfoot .lnk{font-weight:700;color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;background:none;padding:0;font-size:11.5px;color:inherit}
 
 /* permission modes */
-.mode-guest #dashNew,.mode-guest #btnNew,.mode-guest #fMine,.mode-guest #btnReset{display:none !important}
+.mode-guest #dashNew,.mode-guest #btnNew,.mode-guest #fMine,.mode-guest #btnReset,.mode-guest #btnInvite,.mode-guest #inviteRow,.mode-guest #pendingBox{display:none !important}
 .guest-note{margin:14px 0 0;padding:11px 13px;border-radius:12px;background:#F8F3FC;border:1px dashed #E7DAF2;
   font-size:11.5px;line-height:1.6;color:#6B5088;font-weight:650}
 .guest-note b{font-weight:800}
@@ -945,6 +945,97 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
 }
+
+/* ============ 초대 링크 (본인 직접 등록 요청) ============ */
+.invite{position:fixed;inset:0;z-index:65;overflow:auto;-webkit-overflow-scrolling:touch;
+  padding:26px 18px calc(30px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(760px 520px at 8% -10%, #FBEDE7 0%, rgba(251,237,231,0) 62%),
+    radial-gradient(680px 520px at 104% 106%, #FBE3DA 0%, rgba(251,227,218,0) 62%),
+    var(--bg)}
+.invite-inner{width:100%;max-width:452px;margin:0 auto}
+.invite-brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:820;letter-spacing:-.02em;margin-bottom:16px}
+.invite-brand .ib-mark{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;font-size:17px;
+  background:linear-gradient(140deg,#E09383,#BC6354);box-shadow:0 8px 18px rgba(212,121,106,.3)}
+.invite-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow-m)}
+.invite-hero{text-align:center;padding:4px 2px 16px}
+.iv-badge{width:56px;height:56px;border-radius:18px;margin:0 auto 12px;display:grid;place-items:center;font-size:26px;
+  background:linear-gradient(140deg,#F6DCCF,#EFC8B7);box-shadow:0 10px 22px rgba(212,121,106,.22)}
+.iv-badge.ok{background:linear-gradient(140deg,#E9F3E7,#D2E8CF)}
+.iv-kicker{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:#A9564A;
+  background:var(--mint-soft);border:1px solid #F0DACC;border-radius:99px;padding:4px 10px;margin-bottom:10px}
+.invite-hero h1{font-size:25px;font-weight:840;letter-spacing:-.045em;line-height:1.2}
+.iv-sub{margin-top:9px;font-size:12.5px;line-height:1.65;color:var(--ink-2);font-weight:620}
+.iv-sub b{color:#A9564A;font-weight:820}
+.iv-load{display:flex;flex-direction:column;align-items:center;gap:13px;padding:28px 4px;font-size:13px;font-weight:720;color:var(--ink-2)}
+.iv-spin{width:26px;height:26px;border-radius:99px;border:3px solid #F0DACC;border-top-color:#BC6354;animation:ivspin .9s linear infinite}
+@keyframes ivspin{to{transform:rotate(360deg)}}
+.iv-wide{width:100%;justify-content:center;padding:13px;margin-top:16px;text-decoration:none}
+.iv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.iv-grid .field.wide{grid-column:1 / -1}
+.iv-sec{grid-column:1 / -1;display:flex;align-items:center;gap:7px;margin-top:8px}
+.iv-sec span{font-size:11.5px;font-weight:800;color:var(--ink-2);letter-spacing:.02em}
+.iv-sec::after{content:'';flex:1;height:1px;background:var(--line)}
+.iv-sec small{font-size:10.5px;color:var(--muted);font-weight:650}
+.iv-agree{grid-column:1 / -1;display:flex;gap:9px;align-items:flex-start;background:#FBF4F8;border:1px solid #F0E1EC;
+  border-radius:12px;padding:11px 12px;margin-top:4px}
+.iv-agree input{margin:2px 0 0;width:17px;height:17px;accent-color:#BC6354;flex:0 0 auto}
+.iv-agree label{font-size:11.5px;line-height:1.6;font-weight:650;color:#6E5A63}
+.iv-agree b{color:#A95344;font-weight:820}
+.iv-err{grid-column:1 / -1;font-size:12px;font-weight:700;color:#B24B3C;min-height:0}
+.iv-foot{grid-column:1 / -1;margin-top:4px}
+.iv-foot .btn{width:100%;justify-content:center;padding:14px;font-size:14px}
+.iv-note{grid-column:1 / -1;font-size:11px;line-height:1.62;color:var(--muted);font-weight:650;margin-top:10px}
+.iv-done-rows{display:flex;flex-direction:column;gap:7px;margin-top:14px;background:var(--bg-2);border-radius:13px;padding:12px 13px}
+.iv-done-rows span{font-size:11.5px;line-height:1.55;color:var(--ink-2);font-weight:650}
+.iv-done-rows b{color:#A95344;font-weight:800}
+
+/* 등록 요청 링크 줄 (매물 리스트 상단) */
+.invite-row{display:flex;margin:-2px 0 10px}
+.invite-row .btn{flex:1;justify-content:center;gap:5px}
+.invite-row .btn span{color:var(--muted);font-weight:650;font-size:11.5px}
+
+/* 가등록(pending) — 주선자 본인에게만 보이는 섹션 */
+.st-pending{background:#F7EEE3;color:#8A6746}
+.pend-box{margin:14px 0 2px;border:1.5px dashed #E7CDBC;background:linear-gradient(140deg,#FDF3EC,#fff 78%);border-radius:16px;padding:12px 12px 13px}
+.pend-head{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:820;color:#A95344}
+.pend-head b{color:#BC6354;font-size:13.5px}
+.pend-head .ps{font-size:10.5px;font-weight:650;color:var(--muted);margin-left:auto;text-align:right;line-height:1.35}
+.pend-list{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.pend-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:8px;box-shadow:var(--shadow-s);transition:.14s}
+.pend-item:hover{border-color:#E4C7B6;transform:translateY(-1px)}
+.pend-item .pth{width:46px;height:46px;border-radius:10px;overflow:hidden;flex:0 0 auto;background:var(--bg-2);display:grid;place-items:center}
+.pend-item .pth img,.pend-item .pth svg{width:100%;height:100%;object-fit:cover;display:block}
+.pend-item .pi2{min-width:0;flex:1}
+.pend-item .pn2{display:block;font-size:12.5px;font-weight:800;color:var(--ink)}
+.pend-item .pm2{display:block;font-size:11px;color:var(--ink-2);font-weight:620;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pend-item .pb2{font-size:10px;font-weight:800;color:#A9564A;background:var(--mint-soft);border-radius:99px;padding:3px 7px;flex:0 0 auto}
+.pend-note{grid-column:1 / -1;background:#FDF3EC;border:1px solid #F0DCCB;border-radius:12px;padding:10px 12px;font-size:11.5px;
+  line-height:1.6;font-weight:650;color:#7E5A4F;margin-bottom:2px}
+.pend-note b{color:#A95344;font-weight:820}
+
+/* 등록 요청 링크 모달 */
+.modal.ivl{max-width:420px}
+.ivl-body{padding:12px 18px 18px;display:flex;flex-direction:column;gap:9px}
+.ivl-link{background:var(--bg-2);border:1px dashed #E4CDBD;border-radius:11px;padding:11px 12px;font-size:11.5px;line-height:1.55;
+  color:var(--ink-2);word-break:break-all;font-weight:650;max-height:104px;overflow:auto;-webkit-overflow-scrolling:touch;user-select:all}
+.ivl-meta{font-size:10.5px;font-weight:650;color:var(--muted);line-height:1.5}
+.ivl-btns{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.ivl-btns .btn{justify-content:center;padding:12px;font-size:13px}
+.ivl-row{display:flex;gap:6px}
+.ivl-row .btn{flex:1}
+.ivl-hint{font-size:11px;line-height:1.6;color:var(--muted);font-weight:650}
+@media (max-width:430px){
+  .invite{padding:20px 14px calc(26px + env(safe-area-inset-bottom))}
+  .invite-card{padding:16px}
+  .iv-grid{gap:8px}
+  #inviteRow .btn span{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .iv-spin{animation:none}
+}
 </style>
 </head>
 <body>
@@ -957,6 +1048,166 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
     <p class="boot-s">저장된 로그인을 확인하고 있어요</p>
   </div>
 </div>
+
+<!-- ================= INVITE (본인 직접 등록 요청 · 비로그인 링크) ================= -->
+<section class="invite" id="inviteScreen" hidden>
+  <div class="invite-inner">
+    <div class="invite-brand"><span class="ib-mark">🏠</span><span>만나방</span></div>
+
+    <div class="invite-card" id="inviteChecking">
+      <div class="iv-load"><span class="iv-spin" aria-hidden="true"></span><span>초대 링크를 확인하고 있어요…</span></div>
+    </div>
+
+    <div class="invite-card" id="inviteBad" hidden>
+      <div class="invite-hero" style="padding-bottom:2px">
+        <div class="iv-badge">🔒</div>
+        <h1 id="inviteBadT">링크를 사용할 수 없어요</h1>
+        <p class="iv-sub" id="inviteBadS">주선자에게 새 링크를 요청해 주세요.</p>
+      </div>
+      <a class="btn ghost iv-wide" href="./">만나방으로 돌아가기</a>
+    </div>
+
+    <div id="inviteMain" hidden>
+      <div class="invite-hero">
+        <div class="iv-badge">📝</div>
+        <p class="iv-kicker">💌 초대 링크</p>
+        <h1>내 프로필 등록</h1>
+        <p class="iv-sub">사진과 기본 정보를 남겨 주시면 <b id="inviteAgentName">주선자</b> 님이 확인한 뒤 만나방에 게시합니다. 게시 전에는 나와 담당 주선자만 볼 수 있어요.</p>
+      </div>
+
+      <form class="invite-card" id="inviteForm" autocomplete="off" novalidate>
+        <div class="iv-grid">
+          <div class="iv-err" id="ivErr" role="status"></div>
+
+          <div class="field wide iv-photo">
+            <label>📷 사진 <em>*</em> <span style="color:var(--muted);font-weight:650">(1~5장 · 첫 장이 대표)</span></label>
+            <input type="file" id="iv-photos" class="ph-input" accept="image/*" multiple tabindex="-1">
+            <label class="photo-pick" id="ivPhotoPick" for="iv-photos" tabindex="0">
+              <span class="pp-ico">📷</span><span>사진 선택 <small>· 여러 장 한 번에</small></span>
+            </label>
+            <div class="photo-grid" id="ivPhotoGrid"></div>
+            <span class="hint" id="ivPhotoHint">사진은 <b>필수</b>예요 · 긴 변 900px · JPEG로 자동 압축돼요.</span>
+          </div>
+
+          <div class="iv-sec"><span>기본 정보</span><small>이름 대신 번호로 관리돼요</small></div>
+
+          <div class="field wide">
+            <label>성별 <em>*</em></label>
+            <div class="seg" id="ivSegGender">
+              <button type="button" data-g="M">남성</button>
+              <button type="button" data-g="F">여성</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="iv-birth">출생연도 <em>*</em></label>
+            <input id="iv-birth" type="number" min="1980" max="2004" inputmode="numeric" placeholder="1994">
+            <span class="hint" id="ivBirthHint">예: 1994 → <b>94년생 / 33세</b></span>
+          </div>
+
+          <div class="field">
+            <label for="iv-height">키(cm) <em>*</em></label>
+            <input id="iv-height" type="number" min="140" max="210" inputmode="numeric" placeholder="178">
+          </div>
+
+          <div class="field">
+            <label for="iv-region">거주지 <em>*</em></label>
+            <input id="iv-region" placeholder="서울 강남구">
+          </div>
+
+          <div class="field">
+            <label for="iv-work">근무지 <em>*</em></label>
+            <input id="iv-work" placeholder="서울 강남구 테헤란로">
+          </div>
+
+          <div class="field">
+            <label for="iv-job">직업 <em>*</em></label>
+            <input id="iv-job" placeholder="IT 개발자">
+          </div>
+
+          <div class="field">
+            <label for="iv-company">직장</label>
+            <input id="iv-company" placeholder="회사명 (선택)">
+          </div>
+
+          <div class="iv-sec"><span>선택 항목</span><small>비워 두면 카드에 표시되지 않아요</small></div>
+
+          <div class="field wide">
+            <label for="iv-mbti">MBTI</label>
+            <select id="iv-mbti">
+              <option value="">미입력</option>
+              <option>ISTJ</option><option>ISFJ</option><option>INFJ</option><option>INTJ</option>
+              <option>ISTP</option><option>ISFP</option><option>INFP</option><option>INTP</option>
+              <option>ESTP</option><option>ESFP</option><option>ENFP</option><option>ENTP</option>
+              <option>ESTJ</option><option>ESFJ</option><option>ENFJ</option><option>ENTJ</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>흡연 여부</label>
+            <div class="seg sm" id="ivSegSmoke">
+              <button type="button" data-v="">미입력</button>
+              <button type="button" data-v="O">O</button>
+              <button type="button" data-v="X">X</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>음주 여부</label>
+            <div class="seg sm" id="ivSegDrink">
+              <button type="button" data-v="">미입력</button>
+              <button type="button" data-v="O">O</button>
+              <button type="button" data-v="X">X</button>
+            </div>
+          </div>
+
+          <div class="field wide">
+            <label for="iv-tags">매력 태그 (쉼표 구분)</label>
+            <input id="iv-tags" placeholder="러닝, 다정함">
+          </div>
+
+          <div class="field wide">
+            <label>💘 바라는 조건</label>
+            <div class="wchips" id="ivWantsChips" role="group" aria-label="자주 쓰는 바라는 조건"></div>
+            <div class="wadd">
+              <input id="iv-wantInput" type="text" placeholder="직접 입력 후 Enter (예: 자녀 없음, 같은 동네)" aria-label="바라는 조건 직접 입력" autocomplete="off">
+              <button type="button" id="ivWantsAdd">추가</button>
+            </div>
+            <span class="hint">칩을 눌러 고르고, 목록에 없으면 직접 입력해 추가하세요. 쉼표(,)로 여러 개를 한 번에 넣을 수 있어요.</span>
+          </div>
+
+          <div class="field wide">
+            <label for="iv-intro">자기소개 / 추가정보</label>
+            <textarea id="iv-intro" placeholder="성격, 취미, 좋아하는 것, 소개팅에서 꼭 알려 주고 싶은 점을 자유롭게 적어 주세요."></textarea>
+          </div>
+
+          <div class="iv-agree">
+            <input type="checkbox" id="iv-agree">
+            <label for="iv-agree"><b>사진과 개인정보는 비공개로 보관</b>되고, 만나방에서 삭제하면 서버에서도 함께 삭제됩니다. 위 내용에 동의합니다. <b>(필수)</b></label>
+          </div>
+
+          <div class="iv-foot">
+            <button type="submit" class="btn mint" id="ivSubmit">등록 요청 보내기</button>
+          </div>
+          <p class="iv-note">보내신 내용은 담당 주선자만 확인할 수 있고, 게시 전에는 다른 사람에게 보이지 않아요.</p>
+        </div>
+      </form>
+    </div>
+
+    <div class="invite-card" id="inviteDone" hidden>
+      <div class="invite-hero" style="padding-bottom:0">
+        <div class="iv-badge ok">✅</div>
+        <h1>등록 요청이 완료되었어요!</h1>
+        <p class="iv-sub"><b id="inviteDoneAgent">주선자</b> 님이 확인한 뒤 만나방에 게시됩니다.</p>
+      </div>
+      <div class="iv-done-rows">
+        <span>· 게시 전에는 나와 담당 주선자만 볼 수 있어요.</span>
+        <span>· 내용을 고치거나 지우고 싶으면 담당 주선자에게 말씀해 주세요.</span>
+        <span>· 사진과 정보는 비공개 서버에 보관되고, 삭제하면 함께 지워집니다.</span>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- ================= GATE ================= -->
 <section class="gate" id="gate">
@@ -1081,6 +1332,9 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
         <span class="spacer"></span>
         <button class="btn primary sm" id="btnNew">＋ 매물 등록</button>
       </div>
+      <div class="invite-row" id="inviteRow">
+        <button type="button" class="btn ghost sm" id="btnInvite">🔗 등록 요청 링크 <span>· 본인에게 프로필 등록을 부탁할 때</span></button>
+      </div>
       <div class="chips" id="chips"></div>
       <div class="filters">
         <div class="search">
@@ -1134,6 +1388,7 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
         </div>
       </div>
       <p class="result-line" id="resultLine"></p>
+      <div id="pendingBox" hidden></div>
       <div class="cards" id="cards"></div>
     </section>
 
@@ -1201,6 +1456,15 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
         <p class="adm-note">새 주선자는 입장 화면에서 자기 이름을 고르고 이 초기 비번으로 들어와요. 비번은 따로 알려 주세요. (손님 입장코드는 아래 목록의 `👀 손님`에서 초기화)</p>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ================= 등록 요청 링크 모달 ================= -->
+<div class="overlay" id="inviteOverlay" hidden>
+  <div class="modal ivl" role="dialog" aria-modal="true" aria-labelledby="ivlTitle">
+    <button class="modal-x" data-close aria-label="닫기">✕</button>
+    <div class="form-head"><h2 id="ivlTitle">🔗 등록 요청 링크</h2></div>
+    <div class="ivl-body" id="ivlBody"></div>
   </div>
 </div>
 
@@ -1396,6 +1660,7 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
         <div class="field">
           <label for="f-status">상태</label>
           <select id="f-status">
+            <option value="pending" hidden disabled>📥 가등록 (게시 전)</option>
             <option value="available">🟢 매칭가능</option>
             <option value="progress">🟡 진행중</option>
             <option value="matched">💘 성사</option>
@@ -1472,7 +1737,9 @@ var STATUS = {
   available:{label:'매칭가능', emoji:'🟢', cls:'st-available', order:1},
   progress: {label:'진행중',   emoji:'🟡', cls:'st-progress',  order:2},
   matched:  {label:'성사',     emoji:'💘', cls:'st-matched',   order:3},
-  hold:     {label:'보류',     emoji:'⏸️', cls:'st-hold',      order:4}
+  hold:     {label:'보류',     emoji:'⏸️', cls:'st-hold',      order:4},
+  /* 초대 링크로 본인이 등록 요청한 상태 — 담당 주선자에게만 보이고, 게시하면 available */
+  pending:  {label:'가등록',   emoji:'📥', cls:'st-pending',   order:0}
 };
 var STAGES = ['제안중','일정 조율','만남 완료','애프터','성사','패스'];
 var LIVE_STAGES = ['제안중','일정 조율','만남 완료','애프터'];
@@ -1750,6 +2017,7 @@ function isGuest(){ return MODE === 'guest'; }
 function canManage(a){ return !isGuest() && !!a && a.agent === state.session; }
 function actAllowed(act, a){
   if(isGuest()) return act === 'slide' || act === 'share' || act === 'copy' || act === 'zoom' || act === 'copy-profile';
+  if(act === 'publish') return !!a && a.status === 'pending' && a.agent === state.session;
   if((act === 'status' || act === 'memo' || act === 'edit' || act === 'delete' ||
       act === 'delete-cancel' || act === 'delete-confirm') && a.agent !== state.session) return false;
   return true;
@@ -2092,6 +2360,7 @@ function filteredAssets(){
   var bRange = birthRangeOf();
   var hRange = heightRangeOf();
   return state.assets.filter(function(a){
+    if(a.status === 'pending') return false;   /* 가등록은 목록·공개 통계에 넣지 않는다(별도 섹션) */
     if(F.status !== 'all' && a.status !== F.status) return false;
     if(F.gender !== 'all' && a.gender !== F.gender) return false;
     if(F.agent !== 'all' && a.agent !== F.agent) return false;
@@ -2140,8 +2409,13 @@ function toast(msg){
 
 /* ---------------- render: header + dashboard ---------------- */
 function counts(){
-  var c = {all:state.assets.length, available:0, progress:0, matched:0, hold:0};
-  state.assets.forEach(function(a){ if(c[a.status] !== undefined) c[a.status]++; });
+  /* 가등록(pending)은 담당 주선자만 보는 대기 상태 — 공개 통계·탭 숫자에서 제외한다 */
+  var c = {all:0, available:0, progress:0, matched:0, hold:0};
+  state.assets.forEach(function(a){
+    if(a.status === 'pending') return;
+    c.all++;
+    if(c[a.status] !== undefined) c[a.status]++;
+  });
   return c;
 }
 
@@ -2254,9 +2528,10 @@ function applyAgentEmoji(em){
 
 function renderDash(){
   var c = counts();
+  var pool = state.assets.filter(function(a){ return a.status !== 'pending'; });
   var live = state.matches.filter(function(m){ return LIVE_STAGES.indexOf(m.stage) !== -1; });
-  var done = state.assets.filter(function(a){ return a.status === 'matched'; }).length;
-  var rate = state.assets.length ? Math.round(done / state.assets.length * 100) : 0;
+  var done = pool.filter(function(a){ return a.status === 'matched'; }).length;
+  var rate = pool.length ? Math.round(done / pool.length * 100) : 0;
   document.getElementById('dTotal').textContent = c.all;
   document.getElementById('dPairs').textContent = live.length;
   document.getElementById('sAvail').innerHTML = c.available + '<small>명</small>';
@@ -2277,7 +2552,7 @@ function renderDash(){
   if(isGuest()){
     document.getElementById('dSub').textContent = '👀 읽기 전용으로 둘러보는 중 · 마음에 드는 매물은 담당 주선자에게 물어보세요.';
   } else {
-    var myCount = state.assets.filter(function(a){ return a.agent === state.session; }).length;
+    var myCount = state.assets.filter(function(a){ return a.agent === state.session && a.status !== 'pending'; }).length;
     document.getElementById('dSub').textContent = agentName(state.session) + ' 님 담당 매물 ' + myCount + '건 · 오늘도 좋은 소개는 조건보다 사람에서 나옵니다.';
   }
 }
@@ -2529,7 +2804,7 @@ function renderBoard(){
 function renderLeaderboard(){
   var list = AGENTS.filter(function(ag){ return ag.active !== false; });
   var rows = list.map(function(ag){
-    var own = state.assets.filter(function(a){ return a.agent === ag.id; });
+    var own = state.assets.filter(function(a){ return a.agent === ag.id && a.status !== 'pending'; });
     var avail = own.filter(function(a){ return a.status === 'available'; }).length;
     var done = own.filter(function(a){ return a.status === 'matched'; }).length;
     var live = own.filter(function(a){ return a.status === 'progress'; }).length;
@@ -2778,6 +3053,7 @@ async function reviewAction(btn){
 
 function candidatesFor(a){
   return state.assets.filter(function(x){
+    if(x.status === 'pending') return false;   /* 가등록 매물은 제안 대상이 아니다 */
     return x.id !== a.id && x.gender !== a.gender;
   }).sort(function(x, y){
     var ax = (x.status === 'available' ? 0 : 1) - (y.status === 'available' ? 0 : 1);
@@ -3126,6 +3402,7 @@ function renderDetail(){
   var by = agentById(a.agent);
   var guest = isGuest();
   var owner = !guest && a.agent === state.session;
+  var pending = a.status === 'pending';   /* 초대 링크 가등록 — 게시 전에는 담당 주선자만 */
 
   var ph = photosOf(a);
   var slideN = ph.length ? ph.length : 3;
@@ -3170,7 +3447,7 @@ function renderDetail(){
     ? '<button type="button" class="tl-more" data-action="tl-toggle" aria-expanded="true">접기 ▴</button>'
     : '<button type="button" class="tl-more" data-action="tl-toggle" aria-expanded="false">더보기 <span class="cnt">(' + (histAll.length - HIST_FOLD) + '건 더)</span> ▾</button>');
 
-  var statusBtns = Object.keys(STATUS).map(function(k){
+  var statusBtns = Object.keys(STATUS).filter(function(k){ return k !== 'pending'; }).map(function(k){
     return '<button class="sbtn ' + (a.status === k ? 'on' : '') + '" data-action="status" data-status="' + k + '">' +
       STATUS[k].emoji + ' ' + STATUS[k].label + '</button>';
   }).join('');
@@ -3185,7 +3462,7 @@ function renderDetail(){
   }
 
   var proposal = '';
-  if(proposalOpen && !guest){
+  if(proposalOpen && !guest && !pending){
     var cands = candidatesFor(a);
     var pickedNow = proposalPick ? getAsset(proposalPick) : null;
     if(!cands.length){
@@ -3214,11 +3491,22 @@ function renderDetail(){
     }
   }
 
+  /* 가등록 안내 — 게시 전에는 주선자 본인만 볼 수 있다는 것을 분명히 */
+  var pendNotice = pending
+    ? '<div class="block"><h4>📥 가등록 매물</h4><div class="pend-note">본인이 <b>초대 링크로 직접 등록 요청</b>한 매물이에요. 내용을 확인하고 다듬은 뒤 <b>✅ 확인 후 게시</b>를 누르면 다른 주선자에게도 공개됩니다. 게시 전에는 나에게만 보여요.</div></div>'
+    : '';
+
   /* 하단 고정 바 — 제안 패널이 열린 동안은 제안 전용 바로 바꿔 스크롤 없이 바로 누를 수 있게 한다 */
-  var proposalActive = proposalOpen && !guest && candidatesFor(a).length > 0;
+  var proposalActive = proposalOpen && !guest && !pending && candidatesFor(a).length > 0;
   var footer;
   if(guest){
     footer = '<div class="dfooter"><button class="btn primary grow" data-action="share">💬 주선자에게 이분 물어보기</button></div>';
+  } else if(pending && owner){
+    footer = '<div class="dfooter">' +
+        '<button class="btn primary grow" data-action="publish">✅ 확인 후 게시</button>' +
+        '<button class="btn mid" data-action="edit">✏️ 수정</button>' +
+        '<button class="btn danger icon" data-action="delete" aria-label="매물 삭제" title="매물 삭제">🗑</button>' +
+      '</div>';
   } else if(proposalActive){
     var pickA = proposalPick ? getAsset(proposalPick) : null;
     footer = '<div class="dfooter proposal-foot">' +
@@ -3288,12 +3576,12 @@ function renderDetail(){
       (a.comment ? '<div class="block"><h4>주선자 코멘트</h4><div class="quote">' + esc(a.comment) +
         '<div class="by"><span class="av">' + by.emoji + '</span>' + esc(by.name) + ' 주선자</div></div></div>' : '') +
 
-      reviewBlockHTML(a) +
+      (pending ? '' : reviewBlockHTML(a)) +
 
-      (owner ? '<div class="block"><h4>상태 변경</h4><div class="status-row">' + statusBtns + '</div></div>' : '') +
+      (owner && !pending ? '<div class="block"><h4>상태 변경</h4><div class="status-row">' + statusBtns + '</div></div>' : '') +
 
       (guest ? '' :
-      '<div class="block"><h4>진행 히스토리 <span style="font-weight:700;color:#85716A">' + a.history.length + '건</span></h4>' +
+      '<div class="block"><h4>진행 히스토리 <span style="font-weight:700;color:#85716A">' + histAll.length + '건</span></h4>' +
         '<div class="tl">' + (tl || '<div class="tl-item"><div class="tx">아직 기록이 없어요.</div></div>') + '</div>' +
         tlMore +
         (owner ? '<div class="memo"><textarea id="memoInput" placeholder="상담·소개 내용을 메모로 남겨 주세요"></textarea>' +
@@ -3302,7 +3590,7 @@ function renderDetail(){
 
       '<div class="block"><h4>담당 <span style="font-weight:700;color:#85716A">' + esc(by.name) + ' · ' + esc(by.role) + '</span></h4></div>' +
 
-      proposal + (guest ? guestShareBlockHTML(a) : shareBlockHTML(a)) + danger +
+      pendNotice + proposal + (pending ? '' : (guest ? guestShareBlockHTML(a) : shareBlockHTML(a))) + danger +
 
       footer +
     '</div>';
@@ -3347,6 +3635,7 @@ window.addEventListener('popstate', function(){
   var pop = document.getElementById('emojiPop');
   if(pop && !pop.hidden){ closeEmojiPop(true); return; }
   if(!document.getElementById('newAssetOverlay').hidden){ closeNewAssetPop(true); return; }
+  if(!document.getElementById('inviteOverlay').hidden){ closeInviteLink(true); return; }
   if(!document.getElementById('adminOverlay').hidden){ closeAdmin(true); return; }
   if(!document.getElementById('formOverlay').hidden){
     /* 뒤로가기로 닫을 때도 작성 중이면 확인 — 취소하면 방금 사라진 엔트리를 되돌려 모달을 유지한다 */
@@ -3369,7 +3658,7 @@ window.addEventListener('popstate', function(){
    실제 보이는 높이(visualViewport)보다 크다. 그래서 페이지 맨 위의 매물을 열면 92vh 시트가 화면보다 커져
    상단의 사진·일괄 저장/공유·× 버튼이 주소창 위로 잘려 나갔다(아래쪽 매물은 스크롤하면서 주소창이 접혀
    가려지지 않았다). 모달을 열 때마다 실제 보이는 높이를 기준으로 다시 잡아 화면 위로 넘치지 않게 한다. */
-var SHEET_OVERLAYS = ['detailOverlay', 'formOverlay', 'adminOverlay', 'newAssetOverlay'];
+var SHEET_OVERLAYS = ['detailOverlay', 'formOverlay', 'adminOverlay', 'newAssetOverlay', 'inviteOverlay'];
 
 function visibleViewport(){
   var vv = window.visualViewport;
@@ -3656,6 +3945,41 @@ async function deleteAsset(id){
   if(editingId === id) closeForm();
   await reloadState();
   toast(assetTitle(a) + '을 삭제했어요' + (related.length ? ' (매칭 ' + related.length + '건 정리)' : ''));
+}
+
+/* 가등록 매물 게시 — 내 담당 pending → available (+ 히스토리 한 줄은 서버가 남긴다) */
+var publishingId = null;
+async function publishAsset(id){
+  var a = getAsset(id);
+  if(!a || a.status !== 'pending' || !canManage(a)) return;
+  if(publishingId) return;
+  publishingId = id;
+  var btn = document.querySelector('#detailOverlay [data-action="publish"]');
+  if(btn){ btn.disabled = true; btn.textContent = '게시하는 중…'; }
+
+  if(DEMO){
+    a.status = 'available';
+    a.history.unshift({at: today(), by: agentName(state.session), text: '📥 가등록 매물 확인 후 게시 (매칭가능)'});
+    save(); renderAll();
+    if(detailId === id) renderDetail();
+    publishingId = null;
+    toast(assetTitle(a) + '을 게시했어요 🎉 이제 주선자 모두에게 보여요');
+    return;
+  }
+
+  try {
+    await CLOUD.publishAsset(id);
+    await reloadState();
+    renderAll();
+    if(detailId) renderDetail();
+    toast(assetTitle(a) + '을 게시했어요 🎉 이제 주선자 모두에게 보여요');
+  } catch(e){
+    toast(cloudMsg(e));
+    if(btn){ btn.disabled = false; btn.textContent = '✅ 확인 후 게시'; }
+    reloadState();
+  } finally {
+    publishingId = null;
+  }
 }
 
 /* ---------------- 사진 (등록 · 대표 · 라이트박스) ----------------
@@ -4695,8 +5019,46 @@ function renderAll(){
   renderDash();
   renderChips();
   renderList();
+  renderPending();
   renderBoard();
   renderLeaderboard();
+}
+
+/* ---------------- 가등록(pending) 대기 섬 — 주선자 본인에게만 ----------------
+   서버(manna_state)가 pending 매물을 담당 주선자에게만 내려주므로 화면에서도 내 것만 뜬다.
+   다른 주선자·손님 화면, 활동 점수, 공개 통계에는 들어가지 않는다. */
+function pendingAssets(){
+  if(isGuest()) return [];
+  return state.assets.filter(function(a){ return a.status === 'pending'; })
+    .sort(function(x, y){
+      var nx = Number(assetNo(x)) || 0, ny = Number(assetNo(y)) || 0;
+      return ny - nx;
+    });
+}
+function renderPending(){
+  var box = document.getElementById('pendingBox');
+  if(!box) return;
+  var list = pendingAssets();
+  if(!list.length){ box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '<div class="pend-box">' +
+    '<div class="pend-head"><span>📥 가등록 대기 <b>' + list.length + '</b>건</span>' +
+      '<span class="ps">나에게만 보여요<br>확인 후 게시</span></div>' +
+    '<div class="pend-list">' + list.map(function(a){
+      var ph = photosOf(a);
+      var thumb = ph.length
+        ? '<img src="' + esc(ph[0]) + '" alt="' + esc(assetTitle(a)) + ' 대표 사진">'
+        : avatarSVG(a, 0);
+      return '<button type="button" class="pend-item" data-pend="' + esc(a.id) + '" aria-label="' + esc(assetTitle(a)) + ' 가등록 열기">' +
+          '<span class="pth">' + thumb + '</span>' +
+          '<span class="pi2">' +
+            '<span class="pn2">' + esc(assetTitle(a)) + ' · ' + (a.gender === 'M' ? '남' : '여') + ' ' + ageOf(a) + '세 · ' + a.height + 'cm</span>' +
+            '<span class="pm2">' + esc(a.region) + ' · ' + esc(a.job) +
+              (a.createdAt ? ' · ' + fmtDate(a.createdAt) + ' 등록 요청' : '') + '</span>' +
+          '</span>' +
+          '<span class="pb2">📥 가등록</span>' +
+        '</button>';
+    }).join('') + '</div></div>';
 }
 
 fillAgentSelects();
@@ -4786,6 +5148,9 @@ function updatePhotoSecureNote(){
 function updateModeChrome(){
   var note = document.getElementById('footNote');
   var reset = document.getElementById('btnReset');
+  /* 등록 요청 링크는 서버(초대 토큰)가 있어야 하므로 샘플 모드에서는 숨긴다 */
+  var ir = document.getElementById('inviteRow');
+  if(ir) ir.hidden = !!DEMO;
   if(note) note.textContent = DEMO
     ? '샘플 모드 · 이 브라우저에만 저장되고 다른 사람에게는 보이지 않아요.'
     : '만나방 · 사진과 프로필은 인증된 멤버에게만 공개됩니다.';
@@ -5183,6 +5548,8 @@ detailOverlay.addEventListener('click', function(e){
     var id = detailId;
     closeDetail(true);   // 수정 모달로 바로 넘어가므로 히스토리 엔트리는 교체한다
     openForm(id);
+  } else if(act === 'publish'){
+    publishAsset(detailId);
   } else if(act === 'delete'){
     deleteArmed = !deleteArmed; proposalOpen = false;
     renderDetail();
@@ -5555,6 +5922,7 @@ document.addEventListener('keydown', function(e){
     var pop = document.getElementById('emojiPop');
     if(pop && !pop.hidden){ closeEmojiPop(); return; }
     if(!document.getElementById('newAssetOverlay').hidden){ closeNewAssetPop(); return; }
+    if(!document.getElementById('inviteOverlay').hidden){ closeInviteLink(); return; }
     if(!document.getElementById('adminOverlay').hidden){ closeAdmin(); return; }
     if(!document.getElementById('formOverlay').hidden){ requestCloseForm(); return; }
     if(!detailOverlay.hidden){ closeDetail(); return; }
@@ -5763,6 +6131,532 @@ document.getElementById('admAdd').addEventListener('click', async function(){
   }
 });
 
+/* ================= 초대 링크 · 가등록 =================
+   ① 주선자: 🔗 등록 요청 링크를 만들어 카톡으로 보낸다(?invite=TOKEN).
+   ② 받은 사람: 로그인 없이 그 링크에서 사진·기본 정보를 올린다 → 내 매물에 📥 가등록으로 들어온다.
+   ③ 주선자: 내용을 확인·수정한 뒤 ✅ 확인 후 게시 → 다른 주선자에게도 공개(available).
+   가등록 매물은 manna_state 가 담당 주선자에게만 내려 주고, 활동 점수·공개 통계에는 들어가지 않는다. */
+
+var inviteLinkData = null;
+var inviteLinkBusy = false;
+
+function inviteBaseUrl(){
+  return window.location.href.split('#')[0].split('?')[0];
+}
+function inviteUrlOf(token){
+  return inviteBaseUrl() + '?invite=' + encodeURIComponent(token);
+}
+function fmtDateTime(v){
+  var d = v ? new Date(v) : null;
+  if(!d || isNaN(d.getTime())) return '';
+  function p(n){ return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+/* 카톡 멘트 — '#'(해시태그 오인) 없이, 빈 줄로 문단, '· ' 항목 줄 (기존 공유 문구 규칙) */
+function inviteKakaoText(url, name){
+  return [
+    '💌 ' + (name || '주선자') + ' 주선자님이 만나방에 초대했어요',
+    '',
+    '아래 링크에서 사진 1~5장과 기본 정보를 직접 남겨 주세요.',
+    '주선자가 확인한 뒤에 만나방에 게시됩니다.',
+    '',
+    url,
+    '',
+    '· 링크는 7일 동안 한 번만 쓸 수 있어요.',
+    '· 사진과 정보는 비공개로 보관되고, 지우면 함께 삭제돼요.'
+  ].join('\n');
+}
+
+function renderInviteLinkModal(){
+  var body = document.getElementById('ivlBody');
+  if(!body) return;
+  var d = inviteLinkData;
+  if(!d || !d.url){
+    body.innerHTML = '<div class="form-err" style="min-height:0">링크 정보가 없어요. 다시 만들어 주세요.</div>' +
+      '<div class="ivl-btns"><button type="button" class="btn ghost" data-ivl="new">새 링크 만들기</button>' +
+      '<button type="button" class="btn ghost" data-ivl="close">닫기</button></div>';
+    return;
+  }
+  var me = agentById(state.session);
+  body.innerHTML =
+    '<p class="ivl-hint">링크를 받은 분이 사진과 기본 정보를 직접 올리면 <b>📥 가등록</b>으로 내 매물 리스트에 들어옵니다. 내용을 확인하고 게시하면 다른 주선자에게도 공개됩니다.</p>' +
+    '<div class="ivl-link" id="ivlLink">' + esc(d.url) + '</div>' +
+    '<p class="ivl-meta">' + esc(me ? me.name : '') + ' 주선자 명의 · ' +
+      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '7일 뒤 만료') + ' · 한 번만 사용</p>' +
+    '<div class="ivl-btns">' +
+      '<button type="button" class="btn primary" data-ivl="copy-link">📋 링크 복사</button>' +
+      '<div class="ivl-row">' +
+        '<button type="button" class="btn kakao" data-ivl="share-link">💬 카톡으로 보내기</button>' +
+        '<button type="button" class="btn ghost" data-ivl="copy-msg">📋 멘트 복사</button>' +
+      '</div>' +
+      '<div class="ivl-row">' +
+        '<button type="button" class="btn ghost" data-ivl="new">🔄 새 링크 만들기</button>' +
+        '<button type="button" class="btn ghost" data-ivl="close">닫기</button>' +
+      '</div>' +
+    '</div>';
+}
+
+async function openInviteLink(){
+  if(isGuest()) return;
+  if(DEMO || !CLOUD){ toast('실전 모드에서만 등록 요청 링크를 만들 수 있어요'); return; }
+  if(inviteLinkBusy) return;
+  inviteLinkBusy = true;
+  var ov = document.getElementById('inviteOverlay');
+  var body = document.getElementById('ivlBody');
+  body.innerHTML = '<div class="iv-load"><span class="iv-spin" aria-hidden="true"></span><span>링크를 만드는 중…</span></div>';
+  if(ov.hidden){
+    ov.hidden = false;
+    document.body.style.overflow = 'hidden';
+    fitSheet('inviteOverlay');
+    histEnter('invitelink');
+  }
+  try {
+    var r = await CLOUD.createInvite('');
+    var token = r && (r.token || (r.data && r.data.token));
+    var exp = r && (r.expires_at || r.expiresAt);
+    if(!token) throw new Error('링크를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    inviteLinkData = { token: token, expiresAt: exp, url: inviteUrlOf(token) };
+    renderInviteLinkModal();
+  } catch(e) {
+    body.innerHTML = '<div class="form-err" style="min-height:0">' + esc(cloudMsg(e)) + '</div>' +
+      '<div class="ivl-btns"><button type="button" class="btn ghost" data-ivl="new">다시 시도</button>' +
+      '<button type="button" class="btn ghost" data-ivl="close">닫기</button></div>';
+  } finally {
+    inviteLinkBusy = false;
+  }
+}
+
+function closeInviteLink(noHist){
+  var ov = document.getElementById('inviteOverlay');
+  if(!ov || ov.hidden) return;
+  ov.hidden = true;
+  document.body.style.overflow = '';
+  if(noHist !== true) histLeave();
+}
+
+document.getElementById('btnInvite').addEventListener('click', function(){ openInviteLink(); });
+
+document.getElementById('inviteOverlay').addEventListener('click', function(e){
+  if(e.target === this || (e.target.closest && e.target.closest('[data-close]'))){ closeInviteLink(); return; }
+  var b = e.target.closest('[data-ivl]');
+  if(!b) return;
+  var act = b.getAttribute('data-ivl');
+  if(act === 'close'){ closeInviteLink(); return; }
+  if(act === 'new'){ openInviteLink(); return; }
+  var d = inviteLinkData;
+  if(!d) return;
+  var me = agentById(state.session);
+  if(act === 'copy-link'){
+    copyText(d.url).then(function(ok){ toast(ok ? '링크를 복사했어요 📋 카톡에 붙여넣기 하세요' : '복사에 실패했어요. 링크를 길게 눌러 복사해 주세요'); });
+  } else if(act === 'copy-msg'){
+    copyText(inviteKakaoText(d.url, me ? me.name : '')).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '복사에 실패했어요'); });
+  } else if(act === 'share-link'){
+    var text = inviteKakaoText(d.url, me ? me.name : '');
+    if(navigator.share){
+      navigator.share({ text: text }).catch(function(){});
+    } else {
+      copyText(text).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '공유를 지원하지 않아요'); });
+    }
+  }
+});
+
+/* 📥 가등록 카드 → 상세 열기 */
+document.getElementById('pendingBox').addEventListener('click', function(e){
+  var b = e.target.closest('[data-pend]');
+  if(!b) return;
+  openDetail(b.getAttribute('data-pend'));
+});
+
+/* ----------------------------------------------------------------
+   비로그인 초대 화면 (?invite=TOKEN)
+   ---------------------------------------------------------------- */
+var INVITE_TOKEN = null;
+try { INVITE_TOKEN = new URLSearchParams(window.location.search).get('invite'); } catch(e){ INVITE_TOKEN = null; }
+
+var invInfo = null;
+var invPhotos = [];
+var invGender = '', invSmoke = '', invDrink = '';
+var invWants = [];
+var invBusy = false, invPhotoBusy = false, invWired = false;
+
+function invEl(id){ return document.getElementById(id); }
+
+function invScrollTop(){
+  var s = invEl('inviteScreen');
+  if(s) s.scrollTop = 0;
+  try { window.scrollTo(0, 0); } catch(e){}
+}
+
+function invBad(title, sub){
+  var chk = invEl('inviteChecking'), main = invEl('inviteMain'), done = invEl('inviteDone'), bad = invEl('inviteBad');
+  if(chk) chk.hidden = true;
+  if(main) main.hidden = true;
+  if(done) done.hidden = true;
+  if(bad) bad.hidden = false;
+  if(invEl('inviteBadT')) invEl('inviteBadT').textContent = title || '링크를 사용할 수 없어요';
+  if(invEl('inviteBadS')) invEl('inviteBadS').textContent = sub || '주선자에게 새 링크를 요청해 주세요.';
+  invScrollTop();
+}
+
+function invRenderWants(){
+  var box = invEl('ivWantsChips');
+  if(!box) return;
+  var opts = WANT_PRESETS.slice();
+  invWants.forEach(function(w){ if(opts.indexOf(w) === -1) opts.push(w); });
+  box.innerHTML = opts.map(function(w){
+    var on = invWants.indexOf(w) !== -1;
+    return '<button type="button" class="wchip' + (on ? ' on' : '') + '" data-iwant="' + esc(w) +
+      '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(w) + '</button>';
+  }).join('');
+}
+
+function invAddWantsFromInput(){
+  var inp = invEl('iv-wantInput');
+  if(!inp) return 0;
+  var added = 0;
+  String(inp.value || '').split(',').forEach(function(p){
+    var s = p.replace(/\s+/g, ' ').trim();
+    if(!s) return;
+    if(invWants.indexOf(s) === -1){ invWants.push(s); added++; }
+  });
+  inp.value = '';
+  invRenderWants();
+  return added;
+}
+
+function invRenderPhotos(){
+  var grid = invEl('ivPhotoGrid');
+  if(!grid) return;
+  grid.innerHTML = invPhotos.map(function(src, i){
+    return '<div class="ph-item' + (i === 0 ? ' rep' : '') + '">' +
+      '<img src="' + esc(src) + '" alt="내 사진 ' + (i + 1) + '">' +
+      (i === 0
+        ? '<span class="ph-rep-badge">대표</span>'
+        : '<button type="button" class="ph-set" data-iv-rep="' + i + '" aria-label="' + (i + 1) + '번째 사진을 대표로">대표</button>') +
+      '<button type="button" class="ph-del" data-iv-del="' + i + '" aria-label="' + (i + 1) + '번째 사진 삭제">✕</button>' +
+    '</div>';
+  }).join('');
+  var total = invPhotos.reduce(function(s, p){ return s + photoBytes(p); }, 0);
+  var hint = invEl('ivPhotoHint');
+  if(hint){
+    hint.innerHTML = invPhotos.length
+      ? '사진 <b>' + invPhotos.length + '/' + MAX_PHOTOS + '장</b> · 약 ' + sizeLabel(total) + ' · 첫 번째 사진이 대표로 보여요.'
+      : '사진은 <b>필수</b>예요 · 최소 1장 등록해 주세요. 긴 변 900px · JPEG로 자동 압축돼요.';
+  }
+  var pick = invEl('ivPhotoPick');
+  if(pick){
+    if(invPhotoBusy){
+      pick.className = 'photo-pick busy';
+      pick.innerHTML = '<span class="pp-ico">⏳</span><span>사진 처리 중…</span>';
+    } else if(invPhotos.length >= MAX_PHOTOS){
+      pick.className = 'photo-pick full';
+      pick.innerHTML = '<span class="pp-ico">✅</span><span>' + MAX_PHOTOS + '장 모두 등록했어요 <small>· 바꾸려면 사진을 지워 주세요</small></span>';
+    } else {
+      pick.className = 'photo-pick';
+      pick.innerHTML = '<span class="pp-ico">📷</span><span>사진 선택 <small>· ' + (MAX_PHOTOS - invPhotos.length) + '장 더 가능</small></span>';
+    }
+  }
+}
+
+function invAddPhotos(files){
+  var list = Array.prototype.slice.call(files || []);
+  if(!list.length) return;
+  var imgs = list.filter(function(f){ return f && (!f.type || /^image\//i.test(f.type)); });
+  var room = MAX_PHOTOS - invPhotos.length;
+  if(room <= 0){ toast('사진은 최대 ' + MAX_PHOTOS + '장까지 등록할 수 있어요'); return; }
+  var take = imgs.slice(0, room);
+  if(!take.length){ toast('이미지 파일만 등록할 수 있어요'); return; }
+  var over = imgs.length - take.length;
+  invPhotoBusy = true;
+  invRenderPhotos();
+  var okCount = 0, failCount = 0;
+  var chain = Promise.resolve();
+  take.forEach(function(f){
+    chain = chain.then(function(){
+      if(invPhotos.length >= MAX_PHOTOS) return;
+      return compressImage(f).then(function(d){
+        invPhotos.push(d);
+        okCount++;
+        invRenderPhotos();
+      }).catch(function(){ failCount++; });
+    });
+  });
+  chain.then(function(){
+    invPhotoBusy = false;
+    invRenderPhotos();
+    if(over > 0) toast('최대 ' + MAX_PHOTOS + '장이라 앞 ' + take.length + '장만 반영했어요');
+    else if(failCount > 0) toast(okCount + '장 등록 · ' + failCount + '장은 읽지 못했어요');
+    else if(okCount > 0) toast('사진 ' + okCount + '장을 등록했어요 📷');
+  });
+}
+
+/* 다른 압축 설정으로 한 번 더 줄인다(제출 본문이 너무 커질 때만) */
+function recompressDataUrl(src, maxEdge, quality){
+  return new Promise(function(resolve){
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        if(!w || !h){ resolve(src); return; }
+        var scale = Math.min(1, maxEdge / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        resolve(cv.toDataURL('image/jpeg', quality));
+      } catch(e){ resolve(src); }
+    };
+    img.onerror = function(){ resolve(src); };
+    img.src = src;
+  });
+}
+async function fitInvitePhotos(list){
+  var LIMIT = 1700000;   /* base64 문자 합계 — Supabase Edge Function 본문 한도를 넘지 않게 */
+  var out = list.slice();
+  var total = out.reduce(function(s, p){ return s + p.length; }, 0);
+  var tries = [[880, 0.74], [760, 0.66], [640, 0.55]];
+  for(var t = 0; t < tries.length && total > LIMIT; t++){
+    var next = [];
+    for(var i = 0; i < out.length; i++) next.push(await recompressDataUrl(out[i], tries[t][0], tries[t][1]));
+    out = next;
+    total = out.reduce(function(s, p){ return s + p.length; }, 0);
+  }
+  return out;
+}
+
+function invWireSeg(boxId, attr, cb){
+  var box = invEl(boxId);
+  if(!box) return;
+  box.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b) return;
+    cb(b.getAttribute(attr) || '');
+    Array.prototype.forEach.call(box.querySelectorAll('button'), function(x){
+      x.classList.toggle('on', x === b);
+    });
+  });
+}
+
+function wireInviteForm(){
+  if(invWired) return;
+  invWired = true;
+
+  var fileEl = invEl('iv-photos');
+  if(fileEl){
+    fileEl.addEventListener('change', function(){
+      invAddPhotos(this.files);
+      try { this.value = ''; } catch(e){}
+    });
+  }
+  var pick = invEl('ivPhotoPick');
+  if(pick){
+    pick.addEventListener('click', function(e){
+      if(invPhotoBusy){ e.preventDefault(); toast('사진을 처리하는 중이에요'); return; }
+      if(invPhotos.length >= MAX_PHOTOS){ e.preventDefault(); toast('사진은 최대 ' + MAX_PHOTOS + '장까지 등록할 수 있어요'); }
+    });
+  }
+  var grid = invEl('ivPhotoGrid');
+  if(grid){
+    grid.addEventListener('click', function(e){
+      var del = e.target.closest('[data-iv-del]');
+      if(del){
+        e.preventDefault(); e.stopPropagation();
+        var i = Number(del.getAttribute('data-iv-del'));
+        if(!isNaN(i) && i >= 0 && i < invPhotos.length){ invPhotos.splice(i, 1); invRenderPhotos(); }
+        return;
+      }
+      var rep = e.target.closest('[data-iv-rep]');
+      if(rep){
+        e.preventDefault(); e.stopPropagation();
+        var j = Number(rep.getAttribute('data-iv-rep'));
+        if(!isNaN(j) && j > 0 && j < invPhotos.length){
+          var one = invPhotos.splice(j, 1)[0];
+          invPhotos.unshift(one);
+          invRenderPhotos();
+          toast('대표 사진을 바꿨어요 📷');
+        }
+      }
+    });
+  }
+
+  invWireSeg('ivSegGender', 'data-g', function(v){ invGender = v; });
+  invWireSeg('ivSegSmoke', 'data-v', function(v){ invSmoke = v; });
+  invWireSeg('ivSegDrink', 'data-v', function(v){ invDrink = v; });
+
+  var birth = invEl('iv-birth');
+  if(birth){
+    birth.addEventListener('input', function(){
+      var v = Number(this.value);
+      var h = invEl('ivBirthHint');
+      if(!h) return;
+      if(v >= 1980 && v <= 2004) h.innerHTML = '예: ' + v + ' → <b>' + String(v).slice(2) + '년생 / ' + koreanAge(v) + '세</b>';
+      else h.innerHTML = '예: 1994 → <b>94년생 / ' + koreanAge(1994) + '세</b>';
+    });
+  }
+
+  var chips = invEl('ivWantsChips');
+  if(chips){
+    chips.addEventListener('click', function(e){
+      var b = e.target.closest('.wchip');
+      if(!b) return;
+      var w = b.getAttribute('data-iwant') || '';
+      if(!w) return;
+      var i = invWants.indexOf(w);
+      if(i === -1) invWants.push(w); else invWants.splice(i, 1);
+      invRenderWants();
+    });
+  }
+  var addBtn = invEl('ivWantsAdd');
+  if(addBtn) addBtn.addEventListener('click', function(){ invAddWantsFromInput(); });
+  var wantInput = invEl('iv-wantInput');
+  if(wantInput){
+    wantInput.addEventListener('keydown', function(e){
+      if(e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      invAddWantsFromInput();
+    });
+    wantInput.addEventListener('blur', function(){ invAddWantsFromInput(); });
+  }
+
+  var form = invEl('inviteForm');
+  if(form) form.addEventListener('submit', submitInvite);
+}
+
+async function submitInvite(e){
+  if(e) e.preventDefault();
+  if(invBusy) return;
+  var err = invEl('ivErr');
+  err.textContent = '';
+  var val = function(id){ var el = invEl(id); return el ? String(el.value || '').trim() : ''; };
+
+  ['iv-birth', 'iv-height', 'iv-region', 'iv-work', 'iv-job'].forEach(function(id){
+    var el = invEl(id); if(el) el.classList.remove('bad');
+  });
+
+  var birth = Number(val('iv-birth')), height = Number(val('iv-height'));
+  var bad = [], badIds = [];
+  if(!invPhotos.length) bad.push('사진 1장 이상');
+  if(!invGender) bad.push('성별');
+  if(!birth || birth < 1980 || birth > 2004){ bad.push('출생연도'); badIds.push('iv-birth'); }
+  if(!height || height < 140 || height > 210){ bad.push('키'); badIds.push('iv-height'); }
+  if(!val('iv-region')){ bad.push('거주지'); badIds.push('iv-region'); }
+  if(!val('iv-work')){ bad.push('근무지'); badIds.push('iv-work'); }
+  if(!val('iv-job')){ bad.push('직업'); badIds.push('iv-job'); }
+  if(bad.length){
+    badIds.forEach(function(id){ var el = invEl(id); if(el) el.classList.add('bad'); });
+    err.textContent = '확인해 주세요: ' + bad.join(', ');
+    toast('필수 항목을 확인해 주세요');
+    var first = badIds.length ? invEl(badIds[0]) : (invPhotos.length ? null : invEl('ivPhotoPick'));
+    if(first && first.focus){ try { first.focus({preventScroll:false}); } catch(ex){} }
+    return;
+  }
+  if(!invEl('iv-agree').checked){
+    err.textContent = '사진·개인정보 비공개 보관 및 삭제 안내에 동의해 주세요.';
+    toast('아래 동의 항목을 체크해 주세요');
+    try { invEl('iv-agree').focus(); } catch(ex){}
+    return;
+  }
+
+  invAddWantsFromInput();   /* 입력 중이던 조건이 남지 않게 */
+  var tags = String(val('iv-tags') || '').split(',').map(function(t){ return t.trim(); }).filter(Boolean).slice(0, 10);
+  var profile = {
+    gender: invGender,
+    birth: birth,
+    height: height,
+    region: val('iv-region'),
+    workArea: val('iv-work'),
+    job: val('iv-job'),
+    company: val('iv-company'),
+    mbti: val('iv-mbti').toUpperCase(),
+    smoke: invSmoke,
+    drink: invDrink,
+    tags: tags,
+    wants: cleanWants(invWants),
+    intro: val('iv-intro')
+  };
+
+  var btn = invEl('ivSubmit');
+  invBusy = true;
+  if(btn){ btn.disabled = true; btn.textContent = '등록 요청 보내는 중…'; }
+  try {
+    var photos = await fitInvitePhotos(invPhotos);
+    var r = await CLOUD.inviteSubmit(INVITE_TOKEN, profile, photos);
+    if(r && r.ok){
+      invEl('inviteMain').hidden = true;
+      invEl('inviteBad').hidden = true;
+      invEl('inviteChecking').hidden = true;
+      invEl('inviteDone').hidden = false;
+      invScrollTop();
+      return;
+    }
+    if(r && r.valid === false){
+      if(r.reason === 'used') invBad('이미 사용된 링크예요', '한 링크로는 한 번만 등록할 수 있어요. 내용을 고치고 싶다면 주선자에게 말씀해 주세요.');
+      else if(r.reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 7일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
+      else invBad('링크를 사용할 수 없어요', '주선자에게 새 링크를 요청해 주세요.');
+      return;
+    }
+    throw new Error((r && (r.message || r.error)) || '등록 요청을 보내지 못했어요.');
+  } catch(ex){
+    var msg = cloudMsg(ex);
+    err.textContent = msg;
+    toast(msg);
+  } finally {
+    invBusy = false;
+    if(btn){ btn.disabled = false; btn.textContent = '등록 요청 보내기'; }
+  }
+}
+
+async function initInvite(){
+  var scr = invEl('inviteScreen');
+  if(scr) scr.hidden = false;
+  var gate = document.getElementById('gate');
+  if(gate) gate.hidden = true;
+  var app = document.getElementById('app');
+  if(app) app.hidden = true;
+  bootSplash(false);
+  document.body.style.overflow = '';
+  wireInviteForm();
+  invRenderWants();
+  invRenderPhotos();
+
+  invEl('inviteChecking').hidden = false;
+  invEl('inviteBad').hidden = true;
+  invEl('inviteMain').hidden = true;
+  invEl('inviteDone').hidden = true;
+
+  if(!CLOUD){
+    invBad('지금은 링크를 확인할 수 없어요', '서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.');
+    return;
+  }
+  if(!INVITE_TOKEN){
+    invBad('링크가 올바르지 않아요', '초대 링크 주소에 토큰이 없어요. 받은 링크를 그대로 다시 열어 주세요.');
+    return;
+  }
+
+  try {
+    var r = await CLOUD.inviteInfo(INVITE_TOKEN);
+    if(!r || r.valid !== true){
+      var reason = r && r.reason;
+      if(reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 7일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
+      else if(reason === 'used') invBad('이미 사용된 링크예요', '한 링크로는 한 번만 등록할 수 있어요. 내용을 고치고 싶다면 주선자에게 말씀해 주세요.');
+      else if(reason === 'missing') invBad('링크가 올바르지 않아요', '받은 링크를 그대로 다시 열어 주세요.');
+      else invBad('링크를 찾을 수 없어요', '주소가 잘못되었거나 링크가 삭제되었어요. 주선자에게 새 링크를 요청해 주세요.');
+      return;
+    }
+    invInfo = r;
+    var nm = r.agentName || '주선자';
+    if(invEl('inviteAgentName')) invEl('inviteAgentName').textContent = nm;
+    if(invEl('inviteDoneAgent')) invEl('inviteDoneAgent').textContent = nm;
+    invEl('inviteChecking').hidden = true;
+    invEl('inviteMain').hidden = false;
+    invScrollTop();
+  } catch(ex) {
+    invBad('링크를 확인하지 못했어요', cloudMsg(ex));
+  }
+}
+
 /* boot */
 renderAll();
 window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, setMode:function(m){ MODE = m; },
@@ -5851,7 +6745,7 @@ async function bootGate(tryNo){
   renderGateChips();
 }
 
-bootGate();
+if(INVITE_TOKEN) initInvite(); else bootGate();
 })();
 </script>
 </body>

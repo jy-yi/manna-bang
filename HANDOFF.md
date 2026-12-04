@@ -61,6 +61,15 @@
 
 > 스키마를 바꿀 때는 **키 이름의 `.v3`를 올리고 `migrate()`(1701)에 이전 데이터 보정을 추가**하세요. 기존 사용자(주선자들)의 브라우저에 데이터가 남아 있습니다.
 
+### 최근 변경 (2026-12-04, 초대 링크 · 가등록)
+
+- **매물 본인이 직접 등록하는 초대 링크**를 넣었습니다. 주선자는 매물 리스트 위 **🔗 등록 요청 링크**로 1회용 링크(`?invite=TOKEN`, 7일 만료)를 만들어 링크·카톡 멘트를 복사해 보냅니다. 받은 사람은 로그인 없이 링크에서 사진 1~5장(900px·JPEG 0.78 그대로)과 기본 정보를 올리고, 그 매물은 **📥 가등록(`status:'pending'`)** 으로 담당 주선자의 매물 리스트 위에만 나타납니다.
+  - 프론트: `?invite=`이 있으면 게이트 대신 `#inviteScreen`을 띄웁니다(`initInvite`). 토큰 확인·제출은 `MannaCloud.inviteInfo` / `inviteSubmit`(Edge Function 호출, 로그인 불필요), 게시는 `MannaCloud.publishAsset`(`manna_publish_asset`). 링크 생성 모달은 `#inviteOverlay`(`openInviteLink`) — 히스토리·Escape 등록됨(§7.10 세 곳).
+  - 가등록 매물은 `pendingAssets()`/`renderPending()`이 `#pendingBox`에 그리고, 목록(`filteredAssets`)·매칭 후보(`candidatesFor`)·카운트(`counts`)·랭킹 점수·현황판에서는 빠집니다. 상세에서는 제안·공유·리뷰·상태 변경을 숨기고 **✅ 확인 후 게시 / ✏️ 수정 / 🗑** 만 노출합니다.
+  - 서버: `asset_invites` 테이블(RLS 켜고 클라이언트 권한 회수) + `manna_create_invite` + `manna_publish_asset`, `assets.status` CHECK에 `'pending'`, `manna_state()`가 pending을 담당 주선자에게만 내려 주도록 수정. **기존 운영 DB에는 `downloads/manna-bang-supabase-backup/patch_invite_pending.sql`을 SQL Editor에서 실행**하고, `manna-admin`을 다시 배포해야 합니다(`invite_info`·`invite_submit` 추가).
+  - Edge Function은 사진을 `service_role`로 비공개 버킷에 올리고 `assets(agent_id=초대 주선자, status='pending')` + `asset_history`를 남깁니다. 토큰은 제출 시작 시 `used_at`으로 잠그고, 실패하면 되돌립니다.
+  - 검증: `manna-bang-verify/verify-invite.py` 73항목(모의 클라우드로 초대 폼·유효성·전송 payload·만료/사용/없음 링크·링크 모달·실전 게시 경로·가등록 노출 범위·손님 모드), 기존 `verify-modaltop.py` 76/76 · `verify-dynwm.py` 167/167 · `verify-keyboard.py` 53/53.
+
 ### 최근 변경 (2026-11-23, 키보드·기본값)
 
 - **소프트 키보드가 올라오면 등록/수정 시트가 깨지던 문제** (매력 태그 입력 때 화면이 어긋나 보이던 현상): 안드로이드 크롬·삼성인터넷은 키보드가 올라오면 ① 레이아웃 뷰포트는 그대로 두고 보이는 영역(`visualViewport`)만 줄이거나 ② 포커스된 칸을 드러내려고 그 영역을 위로 민다(`offsetTop > 0`). `position:fixed` 였던 `.overlay` 는 레이아웃 뷰포트에 붙어 있어서, 시트 위쪽이 화면 밖으로 잘리고 · 시트 아래로 앱 화면이 드러나고 · 하단 버튼이 본문(`매력 태그` 라벨) 위에 떠 보였다.
@@ -578,7 +587,7 @@ popstate             → lightbox > emoji > newAsset > form > detail 순으로 �
 
 | 파일 | 역할 |
 | --- | --- |
-| `schema.sql` · `functions/manna-admin/index.ts` · `config.toml` | 서버 정의(SQL·Edge Function·함수 설정). **공개 저장소에는 두지 않고 별도 보관** — 2026-11-19 저장소 트리에서 제거(로컬 백업: `downloads/manna-bang-supabase-backup/`) |
+| `schema.sql` · `functions/manna-admin/index.ts` · `config.toml` | 서버 정의(SQL·Edge Function·함수 설정). **공개 저장소에는 두지 않고 별도 보관** — 2026-11-19 저장소 트리에서 제거(로컬 백업: `downloads/manna-bang-supabase-backup/`, 초대 링크 패치: `patch_invite_pending.sql`) |
 | `cloud.js` | 브라우저 쪽 Supabase 계층(`window.MannaCloud`). 로그인·조회·쓰기·사진·방장 호출 |
 | `vendor/supabase-js-2.119.1.min.js` | supabase-js v2 UMD 빌드 고정본 (CDN 장애 대비) |
 | `index.html` | `DEMO` 플래그로 샘플/실전 모드를 가름. 실전 모드에서는 모든 변경이 `MannaCloud`를 거친다 |
@@ -697,7 +706,7 @@ asset_history(id bigint identity, asset_id→assets cascade, at date, by_name, b
 | --- | --- | --- |
 | **사용자 작업** | `schema.sql`(별도 보관) 실행 · `manna-admin` 배포 · `?setup=1`로 열고 **🛠 처음 계정 만들기**로 bootstrap | §9.7 순서. 이 세 가지 전에는 로그인이 동작하지 않는다 |
 | 중간 | `수락` 시 **`검토중`** 단계 추가 여부 결정 | 미정. 넣으면 §8.3 절차 |
-| 중간 | 손님 입장코드 공유 방식 | 지금은 하나의 공용 코드. 필요하면 1회용 초대 링크로 |
+| 낮음 | 손님 입장코드 공유 방식 | 지금은 하나의 공용 코드. 필요하면 1회용 초대 링크로 (매물 본인 등록용 `?invite=`는 2026-12-04 추가됨) |
 | 낮음 | 한 매물이 여러 매칭에 걸릴 때 `status` 충돌 정리 | 서버도 마지막 조작 기준. 매칭에서 파생 계산 검토 |
 | 낮음 | 카톡 공유 SDK(카카오 JavaScript SDK) 도입 검토 | 지금은 Web Share/클립보드 |
 | 낮음 | 실시간 반영 | Supabase Realtime (여러 명이 동시에 쓰기 시작하면) |

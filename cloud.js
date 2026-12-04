@@ -506,6 +506,46 @@
     return (typeof data === 'string' && data) ? data : '';
   }
 
+  /* --------------------------------------------------- 초대 링크 · 가등록 */
+  /* 로그인 없이도 호출되는 두 가지(초대 화면)는 ensureFresh 를 거치지 않습니다. */
+  async function inviteCall(action, payload) {
+    var body = Object.assign({ action: action }, payload || {});
+    var res = await sb.functions.invoke('manna-admin', { body: body });
+    if (res.error) {
+      var msg = '';
+      try {
+        var ctx = res.error.context;
+        if (ctx && typeof ctx.json === 'function') {
+          var b = await ctx.json();
+          msg = b && (b.message || b.error);
+        }
+      } catch (e) {}
+      if (!msg && res.data && res.data.message) msg = res.data.message;
+      throw new Error(msg || '요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    }
+    return res.data || {};
+  }
+
+  /* 초대 링크 만들기(주선자 전용) → { token, expires_at } */
+  function createInvite(note) {
+    return rpc('manna_create_invite', { p_note: note || '' });
+  }
+
+  /* 토큰 확인 → { valid, agentName, agentEmoji, expiresAt } 또는 { valid:false, reason } */
+  function inviteInfo(token) {
+    return inviteCall('invite_info', { token: token });
+  }
+
+  /* 프로필 + 사진(Data URL) 제출 → { ok, assetId } 또는 { ok:false, reason } */
+  function inviteSubmit(token, profile, photos) {
+    return inviteCall('invite_submit', { token: token, profile: profile, photos: photos });
+  }
+
+  /* 가등록(pending) 매물 게시 */
+  function publishAsset(id) {
+    return rpc('manna_publish_asset', { p_id: id });
+  }
+
   /* --------------------------------------------------------- 방장 관리 */
   async function admin(action, payload) {
     await ensureFresh().catch(function () { /* bootstrap 은 세션 없이도 가능 */ });
@@ -546,6 +586,10 @@
     propose: propose,
     setStage: setStage,
     deleteAsset: deleteAsset,
+    createInvite: createInvite,
+    inviteInfo: inviteInfo,
+    inviteSubmit: inviteSubmit,
+    publishAsset: publishAsset,
     insertReview: insertReview,
     updateReview: updateReview,
     deleteReview: deleteReview,
