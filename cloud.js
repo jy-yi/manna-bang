@@ -517,7 +517,13 @@
         var ctx = res.error.context;
         if (ctx && typeof ctx.json === 'function') {
           var b = await ctx.json();
-          msg = b && (b.message || b.error);
+          if (b) {
+            msg = b.message || b.error || '';
+            /* 배포된 함수가 예전 판이면(액션을 모르면) 그 사실을 알려 준다 */
+            if (b.error === 'unknown_action') {
+              msg = '서버 함수(manna-admin)가 아직 새 버전이 아니예요. 주선자에게 알려 주세요.';
+            }
+          }
         }
       } catch (e) {}
       if (!msg && res.data && res.data.message) msg = res.data.message;
