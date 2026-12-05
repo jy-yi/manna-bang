@@ -3294,6 +3294,27 @@ function recSelCountOf(baseId){
   Object.keys(recSel).forEach(function(k){ if(k.split('|')[0] === baseId) n++; });
   return n;
 }
+function recSyncUI(){
+  var box = document.getElementById('recCards');
+  if(!box || !box.querySelector('.rec-card')){ renderRecommend(); return; }
+  box.querySelectorAll('[data-rectog]').forEach(function(btn){
+    var key = btn.getAttribute('data-rectog');
+    var on = !!recSel[key];
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var card = btn.closest('.rc');
+    if(card) card.classList.toggle('on', on);
+  });
+  box.querySelectorAll('[data-recgroup]').forEach(function(btn){
+    var myId = btn.getAttribute('data-recgroup');
+    var a = getAsset(myId);
+    var topLen = a ? recTop(a).length : 0;
+    var n = recSelCountOf(myId);
+    btn.classList.toggle('on', n > 0);
+    btn.title = n ? '이 매물 선택 해제' : ('이 매물 1~' + topLen + '위 전체 선택');
+    btn.innerHTML = '<i></i>' + (n ? n + '명 선택 · 해제' : (topLen ? '전체 선택' : '0명 선택'));
+  });
+  recBarUpdate();
+}
 function recToggle(key){
   if(isGuest()) return;
   var parts = String(key).split('|');
@@ -3307,7 +3328,7 @@ function recToggle(key){
     });
     recSel[key] = true;
   }
-  renderRecommend();
+  recSyncUI();
 }
 function recToggleGroup(myId){
   if(isGuest()) return;
@@ -3325,7 +3346,7 @@ function recToggleGroup(myId){
   } else {
     top.forEach(function(c){ recSel[myId + '|' + c.asset.id] = true; });
   }
-  renderRecommend();
+  recSyncUI();
 }
 function recBarUpdate(){
   var bar = document.getElementById('recBar');
@@ -3432,7 +3453,7 @@ function recTop1All(){
     used[b.id] = true;
     recSel[a.id + '|' + b.id] = true;
   });
-  renderRecommend();
+  recSyncUI();
   var n = recSelEntries().length;
   toast(n ? '매물마다 1위를 ' + n + '건 골랐어요' : '추천할 상대가 아직 없어요');
 }
@@ -6256,7 +6277,7 @@ document.getElementById('recTop1').addEventListener('click', recTop1All);
 document.getElementById('recClear').addEventListener('click', function(){
   if(!recSelEntries().length){ toast('선택한 후보가 없어요'); return; }
   recSel = {};
-  renderRecommend();
+  recSyncUI();
   toast('선택을 모두 해제했어요');
 });
 document.getElementById('recGo').addEventListener('click', recOpenConfirm);
