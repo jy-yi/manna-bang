@@ -1115,6 +1115,16 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .msp-sub{margin-top:6px;font-size:12.5px;font-weight:680;color:var(--ink-2);line-height:1.55}
 .msp-exp{display:inline-block;margin-top:9px;font-size:10.5px;font-weight:800;color:#8A6A5E;
   background:#FDF3EE;border:1px solid #F3DFD4;border-radius:99px;padding:4px 10px}
+/* 만료 배지 옆에 붙는 「🔗 공유하기」 — 첫 화면에서 바로 눌리도록 헤더 안 1곳에만 둔다. */
+.msp-head-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:9px}
+.msp-head-acts .msp-exp{display:inline-flex;align-items:center;margin-top:0;min-height:30px;padding:4px 12px}
+.msp-share-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  font-size:11.5px;font-weight:850;letter-spacing:-.02em;color:#fff;
+  background:linear-gradient(140deg,#D4796A,#BC6354);border:1px solid transparent;border-radius:99px;
+  padding:6px 13px;min-height:30px;cursor:pointer;box-shadow:0 6px 14px rgba(188,99,84,.26);
+  -webkit-tap-highlight-color:transparent;transition:transform .12s ease,filter .12s ease}
+.msp-share-btn:active{transform:scale(.96);filter:brightness(.95)}
+.msp-share-btn:focus-visible{outline:2px solid #D98B77;outline-offset:2px}
 .msp-pair{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:4px;align-items:start}
 .msp-mid{display:grid;place-items:center;align-self:center;width:18px;height:18px;margin:0;font-size:10px;line-height:1;
   background:var(--card);border:1px solid var(--line);border-radius:99px;box-shadow:var(--shadow-s)}
@@ -1134,6 +1144,9 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
   .msp-head h1{font-size:18px}
   .msp-sub{margin-top:5px;font-size:11px;line-height:1.5}
   .msp-exp{margin-top:7px;font-size:9.5px;padding:3px 8px}
+  .msp-head-acts{margin-top:7px;gap:5px}
+  .msp-head-acts .msp-exp{min-height:30px;padding:4px 10px}
+  .msp-share-btn{font-size:10.5px;padding:6px 12px;min-height:30px}
   .msp-card{border-radius:14px}
   .msp-card .sh-body{padding:8px 8px 12px}
   .msp-card .msp-tagrow{margin-bottom:5px}
@@ -8398,7 +8411,10 @@ function renderMatchShare(){
     '<div class="msp-head">' +
       '<h1>💘 소개팅 매칭 제안</h1>' +
       '<p class="msp-sub">두 분 프로필을 한 번에 보세요. 사진을 누르면 크게 볼 수 있어요.</p>' +
-      (until ? '<span class="msp-exp">' + esc(until) + '까지 볼 수 있어요</span>' : '') +
+      '<div class="msp-head-acts">' +
+        (until ? '<span class="msp-exp">' + esc(until) + '까지 볼 수 있어요</span>' : '') +
+        '<button type="button" class="msp-share-btn" id="msShareBtn" aria-label="이 매칭 제안 링크 공유하기">🔗 공유하기</button>' +
+      '</div>' +
     '</div>' +
     '<div class="msp-pair">' + msCardHTML('from') +
       '<div class="msp-mid" aria-hidden="true">💌</div>' + msCardHTML('to') + '</div>';
@@ -8461,7 +8477,36 @@ async function initMatchShare(){
   }
 }
 
+/* 🔗 공유하기 — 모바일은 공유 시트, 미지원(데스크톱·일부 웹뷰)이나 실패는 현재 링크 복사로
+   대체한다. 사용자가 공유 시트를 그냥 닫은 AbortError 는 조용히 끝낸다. */
+function msShareUrl(){
+  try { return window.location.href; } catch(e){ return ''; }
+}
+function msShareText(){
+  return '매물 #' + msNo('from') + ' ↔ 매물 #' + msNo('to') + ' 프로필을 확인해 보세요.';
+}
+function msShareCopy(url){
+  copyText(url).then(function(ok){
+    toast(ok ? '매칭 공유 링크를 복사했어요 🔗' : '복사에 실패했어요. 주소창의 링크를 길게 눌러 복사해 주세요');
+  });
+}
+function msShare(){
+  var url = msShareUrl();
+  if(!url) return;
+  if(!navigator.share){ msShareCopy(url); return; }
+  try {
+    navigator.share({ title: '💘 소개팅 매칭 제안', text: msShareText(), url: url })
+      .catch(function(err){
+        if(err && err.name === 'AbortError') return;   /* 사용자가 공유창을 닫음 */
+        msShareCopy(url);
+      });
+  } catch(e){
+    msShareCopy(url);
+  }
+}
+
 document.getElementById('msContent').addEventListener('click', function(e){
+  if(e.target.closest('#msShareBtn')){ msShare(); return; }
   if(clickAfterSwipe()) return;   /* 스와이프 끝에 따라오는 tap 무시 */
   var img = e.target.closest('[data-msimg]');
   if(img){
