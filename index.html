@@ -461,6 +461,11 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .sbtn.on{background:linear-gradient(140deg,#E09383,#BC6354);color:#fff;box-shadow:0 6px 14px rgba(188,99,84,.2)}
 .sbtn.pass-on{background:#6E6058;color:#fff}
 .sbtn.done-on{background:linear-gradient(140deg,#D4796A,#BC6354);color:#fff}
+/* 현황판 카드의 📤 제안 공유 — 카드 맨 아래 오른쪽에 작게 붙는 보조 버튼 */
+.mshrow{display:flex;justify-content:flex-end;margin-top:10px}
+.msh{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:720;line-height:1.2;padding:7px 12px;border-radius:99px;background:#FDF4EE;color:#A95344;border:1px solid #EFD9CE;transition:.14s}
+.msh:hover{background:#FCEFE9;color:var(--ink)}
+.msh:active{transform:scale(.97)}
 
 /* leaderboard */
 .lb{display:flex;flex-direction:column;gap:8px}
@@ -3010,6 +3015,11 @@ function matchHTML(m){
       '<button class="sbtn accept" data-mid="' + m.id + '" data-stage="일정 조율">✅ 수락 · 일정 조율</button>' +
       '<button class="sbtn passq" data-mid="' + m.id + '" data-stage="패스">✕ 패스</button></div>'
     : '';
+  /* 📤 제안 공유 — 내가 보낸 제안(진행 중)을 받는 주선자에게 양쪽 요약 문구로 그대로 다시 보낸다.
+     지난 매칭(성사·패스)·손님 모드·받는 쪽이 내 매물인 카드(내게 온 제안)에는 상대에게 보낼 대상이 없어 그리지 않는다. */
+  var shareRow = (!isGuest() && !isPast && isOutgoingProposal(m))
+    ? '<div class="mshrow"><button type="button" class="msh" data-action="board-share" data-mid="' + m.id + '">📤 제안 공유</button></div>'
+    : '';
   return '<article class="match' + (isPast ? ' past' : '') + (highlightMid === m.id ? ' new' : '') + '" data-mid="' + m.id + '">' +
     '<div class="mhead"><span class="no">매칭 #' + m.id.replace('mt','') + '</span>' +
       '<span class="when">' + fmtDate(m.at) + ' 제안</span>' +
@@ -3025,6 +3035,7 @@ function matchHTML(m){
     stepsHTML(m.stage) +
     quick +
     (m.stage === '제안중' ? '' : '<div class="mstage">' + btns + '</div>') +
+    shareRow +
   '</article>';
 }
 
@@ -3996,13 +4007,57 @@ function shareTpl(head, a, tail){
   lines.push(shareLink(a.id));
   return lines.join('\n');
 }
-/* 주선자끼리 주고받는 제안 문구 — 받는 사람은 그 매물을 관리하는 주선자 */
+/* 한 사람 요약 한 줄 — 제안 문구 맨 위 '어떤 사람 → 어떤 사람' 헤드라인에 쓴다.
+   예) 07번 매물(여성 · 34세 · 서울 송파구) */
+function shareSideSummary(a){
+  var parts = [shareGender(a)];
+  if(a.birth) parts.push(ageOf(a) + '세');
+  var region = oneLine(a.region);
+  if(region) parts.push(region);
+  return shareAssetNo(a) + '(' + parts.join(' · ') + ')';
+}
+/* 한 사람 스펙 블록 — 번호·성별·담당 주선자 + 핵심 스펙.
+   비고(memo)는 주선자만 보는 메모라 빼고, 비어 있는 항목은 줄 자체를 만들지 않는다. */
+function shareSideBlock(label, a){
+  var ag = agentById(a.agent);
+  return [label,
+    '📌 ' + shareAssetNo(a) + ' (' + shareGender(a) + ') · ' + ag.emoji + ' ' + agentName(a.agent) + ' 주선자']
+    .concat(shareSpecCore(a), shareSpecExtra(a, {noMemo: true}));
+}
+/* 주선자끼리 주고받는 제안 문구 — 받는 사람은 그 매물을 관리하는 주선자.
+   mine(보내는 분)이 있으면 맨 위에 '어떤 사람 → 어떤 사람' 한 줄을 띄우고
+   [보내는 분] · [받는 분] 두 블록을 위아래로 보여 준다 — 누가 누구에게 가는지 한눈에.
+   mine이 없으면 예전처럼 상대 스펙만 보여 준다. */
 function shareMessage(target, mine){
   var who = agentName(target.agent);
-  var tail = mine
-    ? '우리 쪽 ' + shareDigest(mine) + '과 잘 어울릴 것 같아 여쭤봐요 😊'
-    : '우리 쪽 매물과 잘 어울릴 것 같아 여쭤봐요 😊';
-  return shareTpl('💘 ' + who + ' 주선자님, 소개팅 제안드려요!', target, tail);
+  if(!mine){
+    return shareTpl('💘 ' + who + ' 주선자님, 소개팅 제안드려요!', target,
+      '우리 쪽 매물과 잘 어울릴 것 같아 여쭤봐요 😊');
+  }
+  var lines = ['💘 ' + who + ' 주선자님, 매칭 제안드려요!', ''];
+  lines.push(shareSideSummary(mine) + ' → ' + shareSideSummary(target));
+  lines.push('');
+  lines = lines.concat(shareSideBlock('[보내는 분]', mine));
+  lines.push('');
+  lines = lines.concat(shareSideBlock('[받는 분]', target));
+  lines.push('');
+  lines.push('서로 잘 어울릴 것 같아 여쭤봐요 😊');
+  lines.push('👉 상세 보기');
+  lines.push(shareLink(target.id));
+  return lines.join('\n');
+}
+/* 현황판 카드의 📤 제안 공유 — 카드의 보내는 분 → 받는 분 그대로 양쪽 요약 문구를 만든다 */
+function boardShareText(m){
+  if(!m) return '';
+  var from = matchFromAsset(m), to = matchToAsset(m);
+  if(!from || !to) return '';
+  return shareMessage(to, from);
+}
+function doBoardShare(mid){
+  if(isGuest()) return;
+  var text = boardShareText(getMatch(mid));
+  if(!text) return;
+  shareOrCopy(text);
 }
 /* ?item= 링크로 들어온 손님이 담당 주선자에게 보내는 문의 문구 */
 function guestMessage(target){
@@ -4106,26 +4161,25 @@ function doCopy(){
     toast(ok ? '제안 문구를 복사했어요 📋 카톡에 붙여넣기 하세요' : '복사에 실패했어요. 문구를 길게 눌러 직접 복사해 주세요');
   });
 }
-function doShare(){
-  var text = currentShareText();
+/* 공유 시트로 보내고, 미지원·실패면 클립보드 복사로 대체한다.
+   title 없이 text만 넘긴다 — 카톡이 '제목 - 본문'으로 붙여 제목이 두 번 보이는 문제 방지 */
+function shareOrCopy(text){
   if(!text) return;
-  if(navigator.share){
-    /* title 없이 text만 넘긴다 — 카톡이 '제목 - 본문'으로 붙여 제목이 두 번 보이는 문제 방지 */
-    navigator.share({ text: text }).then(function(){
-      toast('공유 창을 열었어요. 카톡을 골라 보내 주세요 💬');
-    }).catch(function(err){
-      if(err && (err.name === 'AbortError' || err.name === 'NotAllowedError')){
-        if(err.name === 'AbortError') return;
-      }
-      copyText(text).then(function(ok){
-        toast(ok ? '이 브라우저는 공유를 지원하지 않아 문구를 복사했어요 📋' : '공유도 복사도 안 돼요. 문구를 직접 선택해 주세요');
-      });
-    });
-  } else {
+  function fallback(){
     copyText(text).then(function(ok){
       toast(ok ? '이 브라우저는 공유를 지원하지 않아 문구를 복사했어요 📋' : '공유도 복사도 안 돼요. 문구를 직접 선택해 주세요');
     });
   }
+  if(!navigator.share){ fallback(); return; }
+  navigator.share({ text: text }).then(function(){
+    toast('공유 창을 열었어요. 카톡을 골라 보내 주세요 💬');
+  }).catch(function(err){
+    if(err && err.name === 'AbortError') return;   /* 사용자가 공유창을 닫음 — 조용히 끝낸다 */
+    fallback();
+  });
+}
+function doShare(){
+  shareOrCopy(currentShareText());
 }
 
 /* ---------------- 손님 모드 사진 워터마크 (동적 식별) --------------
@@ -6369,6 +6423,9 @@ document.getElementById('panel-board').addEventListener('click', function(e){
   if(bchip){ boardFilter = bchip.getAttribute('data-bfilter'); renderBoard(); return; }
   var revBtn = e.target.closest('[data-action^="rev-"]');
   if(revBtn){ reviewAction(revBtn); return; }
+  /* 📤 제안 공유 — 인물 카드·단계 버튼과 겹치지 않게 여기서 먼저 처리하고 빠진다 */
+  var shb = e.target.closest('[data-action="board-share"]');
+  if(shb){ doBoardShare(shb.getAttribute('data-mid')); return; }
   var sbtn = e.target.closest('.sbtn');
   if(sbtn){
     if(isGuest()) return;
@@ -7975,7 +8032,7 @@ document.getElementById('shareContent').addEventListener('click', function(e){
 renderAll();
 window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, setMode:function(m){ MODE = m; },
   get demo(){ return DEMO; },
-  render:renderAll, filtered:filteredAssets, shareMessage:shareMessage, guestMessage:guestMessage, shareLink:shareLink,
+  render:renderAll, filtered:filteredAssets, shareMessage:shareMessage, boardShareText:boardShareText, matchHTML:matchHTML, guestMessage:guestMessage, shareLink:shareLink,
   shareSpecLines:shareSpecLines, assetShareSpecLines:assetShareSpecLines, assetShareKakaoText:assetShareKakaoText, assetProfileText:assetProfileText, saveAllPhotos:saveAllPhotos, shareAllPhotos:shareAllPhotos, canShareMany:canShareMany,
   newAssetNotice:newAssetNotice, openNewAssetPop:openNewAssetPop, closeNewAssetPop:closeNewAssetPop,
   recMine:recMine, recCandidates:recCandidates, recTop:recTop, recScore:recScore, recPct:recPct, recSummary:recSummary,
