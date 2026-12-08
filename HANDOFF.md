@@ -48,7 +48,7 @@
 | 파일 | `index.html`, `cloud.js`, `vendor/supabase-js-2.119.1.min.js`, `og-image.png`(1200×630), `icon-512.png`, `apple-touch-icon.png`(180), `README.md`, `HANDOFF.md` · 서버 정의(`schema.sql`, `functions/manna-admin/index.ts`, `config.toml`)는 공개 저장소에 두지 않고 별도 보관 |
 | 외부 의존 | Pretendard Variable CDN (`cdn.jsdelivr.net`) 1개 + Supabase(`pzvlgehxokxpsinlshua`) |
 | 저장 키 | 실전: `mannabang.auth.v2`(주선자 세션+토큰), `mannabang.guest.v2`(손님) · 샘플: `mannabang.prototype.v3`, `mannabang.emoji.v1` |
-| 공개 공유 링크 | `?share=TOKEN`(매물 1건, 7일) · `?match=TOKEN`(매칭 1쌍, 7일) · `?invite=TOKEN`(본인 등록, 3일) |
+| 공개 공유 링크 | `?share=TOKEN`(매물 1건, 7일) · `?match=TOKEN`(매칭 1쌍, 7일) · `?match=TOKEN&only=from\|to`(매칭 링크의 1인 열람) · `?invite=TOKEN`(본인 등록, 3일) |
 | 디버그 훅 | `window.__mannabang` — 콘솔에서 `state`, `demo`, `openAdmin()`, `filtered()` 등 확인 가능 |
 
 ### 저장 키 상세
@@ -61,6 +61,22 @@
 | `EMOJI_KEY = 'mannabang.emoji.v1'` (1388) | localStorage | `{ag1:'🌿', ag2:'🧭', ...}` | 영구 |
 
 > 스키마를 바꿀 때는 **키 이름의 `.v3`를 올리고 `migrate()`(1701)에 이전 데이터 보정을 추가**하세요. 기존 사용자(주선자들)의 브라우저에 데이터가 남아 있습니다.
+
+### 최근 변경 (2026-12-08, `?match=` 카드별 `📤 내 매물에게 공유` · 1인 열람 `&only=`)
+
+- **매칭 페이지(`?match=TOKEN`)의 두 카드에 `📤 내 매물에게 공유` 버튼을 넣었습니다.** 사용자가 캡처를 보내며 "이 화면에서도 공유 버튼 노출되게 해줘 / 이 공유하기 버튼 말고 내 매물에게 공유하기 버튼 말이야"라고 요청한 것.
+  - 위치: 각 카드의 **이름·요약 바로 아래(스펙 표 위)** — 사진 아래로 내려가지 않아도 390×844 첫 화면에서 두 버튼이 다 보입니다(스크롤 없이). 카드 폭 172px에서 버튼 154px, `white-space:nowrap`·`font-size:10px`(≤859px)로 한 줄, 줄바꿈·가로 넘침 없음.
+  - 동작(`msOnlyShare(side)`): 새 토큰을 만들지 않고 **`?match=TOKEN&only=from|to`** 주소를 만들어 공유합니다. 서버 `match_share_view`가 이미 양쪽 프로필을 내려주므로 **로그인·DB 수정·추가 함수가 필요 없습니다**(현황판의 `?share=` 링크 발급과 달리 `createShare` 를 부르지 않음).
+  - 공유 시트: `{ title:'💘 소개팅 상대를 소개해 드려요', text:본문, url:only링크 }` — 본문은 `matchOwnerShareText`(현황판과 같은 1인 소개 멘트: 헤더 → `📌 07번 매물 (여성)` → 상대 스펙 → `👉 마음에 들면 편하게 알려 주세요. 사진은 아래 링크에서 볼 수 있어요.`)에서 **맨 아래 링크·`· 사진 포함…` 두 줄만 뺀 것**(링크는 url 칸으로 가므로 카톡에서 링크가 두 번 찍히지 않음). 미지원·실패(AbortError 제외)면 **링크까지 들어 있는 전문**을 클립보드로 복사하고 `내 매물에게 보낼 멘트를 복사했어요 📤` 토스트.
+  - 매칭 링크의 프로필은 `id` 없이 번호(`no`)만 내려오므로 `msOnlyAsset()`이 `no`에서 `id='p7'`을 만들어 **`00번 매물`이 되지 않게** 했습니다(`shareAssetNo` → `assetNo`가 `id`를 읽음).
+  - 만료·중지·삭제·공개 전 화면에서는 `#msContent`가 숨겨지므로 두 버튼도 함께 사라집니다.
+- **1인 열람 (`?match=TOKEN&only=from|to`)** — `initMatchOnly()`가 `#matchShareScreen` 대신 **기존 1인 공유 화면(`#shareScreen`)** 에 그 사람 카드 1장만 그립니다.
+  - 같은 `fetchMatchShare(TOKEN)` 한 번으로 받은 `r.from`/`r.to` 중 고른 쪽만 `shareData = {no, asset, reviews}` · `sharePhotos` 로 옮겨 `renderShare()`를 그대로 재사용 — 사진 슬라이드·스와이프·도트·라이트박스·동적 워터마크(그 사람 번호)·스펙 5칸·코멘트·공개 마담 리뷰가 1인 공유 페이지와 똑같이 나옵니다.
+  - **비노출**: 상대편 프로필, `💌`, `보내는 분`/`받는 분` 태그, 상대 매물 번호, 매칭 만료 일시, 담당 주선자·비고·진행 기록 — 화면 텍스트에도 DOM에도 없습니다(검증: `data-side` 문자열 부재, `#msContent` 비어 있음).
+  - `only`가 `from`/`to`가 아니면 기존 2인 매칭 화면 그대로. 만료·중지·없음은 1인 공유 페이지와 같은 안내(`링크를 보내준 분에게 …`)로 끝냅니다.
+  - boot: `else if(MATCH_TOKEN && MATCH_ONLY) initMatchOnly();` 를 `initMatchShare` 앞에 둡니다.
+- **검증**: `manna-bang-verify/verify-matchshare.py` **227/227** — A4(두 카드 버튼 노출·라벨·172px 카드 안 한 줄·미잘림, from→`only=from` / to→`only=to` 공유 시트 payload, 본문에 상대편·매칭 맥락·비고·담당 없음, 링크는 url 칸만, 새 링크 생성 없음, AbortError 조용히, 실패·무지원 시 전문 복사+토스트), A5(`only=from`·`only=to` 1인 화면·1장·워터마크·비노출·360px, `only=both` → 2인 화면, 만료·중지·없음 안내). 기존 `verify-pairshare.py` 54/54 · `verify-share.py` 84/84 · `verify-invite.py` 106/106 · `verify-modaltop.py` 76/76 · `verify-dynwm.py` 167/167 도 그대로 통과.
+- **스크린샷**: `downloads/만나방_매칭공유_내매물공유버튼_20261208.png`(390×844 첫 화면, 두 카드 버튼) · `downloads/만나방_매칭공유_1인뷰_20261208.png`(390×844, `only=from` 1인 화면).
 
 ### 최근 변경 (2026-12-08, `?match=` 모바일 좌우 2열 · 현황판 `📤 내 매물에게 공유`)
 

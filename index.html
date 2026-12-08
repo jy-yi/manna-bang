@@ -1115,7 +1115,8 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .msp-sub{margin-top:6px;font-size:12.5px;font-weight:680;color:var(--ink-2);line-height:1.55}
 .msp-exp{display:inline-block;margin-top:9px;font-size:10.5px;font-weight:800;color:#8A6A5E;
   background:#FDF3EE;border:1px solid #F3DFD4;border-radius:99px;padding:4px 10px}
-/* 만료 배지 옆에 붙는 「🔗 공유하기」 — 첫 화면에서 바로 눌리도록 헤더 안 1곳에만 둔다. */
+/* 만료 배지 옆에 붙는 「🔗 공유하기」 — 이 매칭 페이지 전체를 보내는 버튼은 헤더 1곳에만.
+   (카드 안의 「📤 내 매물에게 공유」는 그 사람 1명만 보내는 별개 버튼) */
 .msp-head-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:9px}
 .msp-head-acts .msp-exp{display:inline-flex;align-items:center;margin-top:0;min-height:30px;padding:4px 12px}
 .msp-share-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;
@@ -1136,6 +1137,17 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .msp-tag.to{color:#4E6E5C;background:#EFF6F1;border-color:#D8E8DE}
 .msp-card .sh-head h2{font-size:19px;font-weight:850;letter-spacing:-.045em}
 .msp-card .sh-gallery{aspect-ratio:3 / 4}
+/* 카드 안 「📤 내 매물에게 공유」 — 사진·이름 바로 아래에 두어 스크롤하지 않아도 보이게 한다.
+   그 카드 1명만 `?match=…&only=from|to` 로 보낸다. 172px 좁은 카드에서도 한 줄로 서도록
+   글자를 줄이고 줄바꿈을 막는다. */
+.msp-card-act{margin-top:8px;padding-bottom:2px}
+.msp-mine-share{display:inline-flex;align-items:center;justify-content:center;gap:3px;width:100%;
+  font-size:11px;font-weight:800;letter-spacing:-.035em;white-space:nowrap;
+  color:#41604E;background:#F1F8F3;border:1px solid #CFE4D6;border-radius:99px;
+  padding:7px 6px;min-height:30px;cursor:pointer;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;transition:transform .12s ease,filter .12s ease}
+.msp-mine-share:active{transform:scale(.97);filter:brightness(.97)}
+.msp-mine-share:focus-visible{outline:2px solid #7FA08C;outline-offset:2px}
 /* ── 좁은 화면: 카드 두 개가 나란히 들어가도록 한 단계씩 줄인다 ──
    스펙은 1열로 쌓고, 사진은 3:4 비율 그대로 cover(찌그러짐 없음), 긴 단어는 카드 안에서 접는다. */
 @media (max-width:859px){
@@ -1181,6 +1193,8 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
   .msp-card .sh-dots{bottom:6px;gap:3px}
   .msp-card .sh-dots i{width:5px;height:5px}
   .msp-card .sh-dots i.on{width:12px}
+  .msp-card-act{margin-top:6px}
+  .msp-mine-share{font-size:10px;letter-spacing:-.045em;gap:2px;padding:6px 4px;min-height:28px}
 }
 /* 태블릿 폭에서는 카드가 조금 넓어지므로 글자를 한 단계만 되돌린다 */
 @media (min-width:560px) and (max-width:859px){
@@ -1201,6 +1215,7 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
   .msp-card .opt-row .v{font-size:11.5px}
   .msp-card .quote{font-size:11.5px;padding:9px 10px}
   .msp-card .sh-rev p{font-size:11.5px}
+  .msp-mine-share{font-size:10.5px}
 }
 @media (min-width:860px){
   .msp-inner{max-width:1060px;padding:20px 18px 0}
@@ -8276,10 +8291,18 @@ document.getElementById('shareContent').addEventListener('click', function(e){
        · 모바일(375px): 위아래 / 넓은 화면(≥860px): 좌우 나란히
    · 각 카드: 사진 슬라이드(화살표·스와이프·도트)·동적 워터마크·라이트박스(핀치 확대)
        + 기본 스펙·흡연/음주·매력 태그·바라는 조건·추가 정보·주선자 코멘트·공개 마담 리뷰
+   · 각 카드의 「📤 내 매물에게 공유」 — 그 사람 1명만 `?match=TOKEN&only=from|to` 로 보낸다.
    · 담당 주선자·비고(memo)·진행 히스토리는 보여 주지 않는다(서버도 내려보내지 않음).
    · 만료·중지·삭제·없는 토큰은 「링크를 보내준 분에게 다시 요청해 주세요」로 끝낸다. */
 var MATCH_TOKEN = null;
 try { MATCH_TOKEN = new URLSearchParams(window.location.search).get('match'); } catch(e){ MATCH_TOKEN = null; }
+/* ?match=TOKEN&only=from|to — 매칭 링크 카드의 「📤 내 매물에게 공유」로 보낸 1인 열람 링크.
+   두 사람 중 고른 쪽 **한 명 프로필만** 기존 1인 공유 화면(#shareScreen)으로 보여 준다. */
+var MATCH_ONLY = null;
+try {
+  var matchOnlyRaw = new URLSearchParams(window.location.search).get('only');
+  MATCH_ONLY = (matchOnlyRaw === 'from' || matchOnlyRaw === 'to') ? matchOnlyRaw : null;
+} catch(e){ MATCH_ONLY = null; }
 
 var matchPageData = null;
 var msIdx = {from: 0, to: 0};
@@ -8380,6 +8403,8 @@ function msCardHTML(side){
       '<div class="sh-head"><h2>매물 #' + esc(s.no || '') + '</h2>' +
         '<span class="sh-gender">' + (a.gender === 'M' ? '남성' : '여성') + '</span></div>' +
       '<p class="sh-sum">' + birthLabel(a) + ' / ' + ageOf(a) + '세 · ' + a.height + 'cm · ' + esc(a.region) + '</p>' +
+      '<div class="msp-card-act"><button type="button" class="msp-mine-share" data-msmine="' + side + '"' +
+        ' aria-label="이 프로필만 내 매물에게 공유">📤 내 매물에게 공유</button></div>' +
       '<div class="spec-grid">' +
         '<div class="spec"><dt>나이</dt><dd>' + birthLabel(a) + ' / ' + ageOf(a) + '세</dd></div>' +
         '<div class="spec"><dt>키</dt><dd>' + a.height + 'cm</dd></div>' +
@@ -8477,6 +8502,65 @@ async function initMatchShare(){
   }
 }
 
+/* ?match=TOKEN&only=from|to — 매칭 링크에서 한 사람만 보는 1인 열람 화면.
+   서버가 매칭 링크 하나로 두 사람 프로필을 모두 내려주므로 새 토큰·로그인 없이
+   고른 쪽 1건만 shareData 로 옮겨 기존 #shareScreen 으로 그린다.
+   상대방 정보·매칭 맥락(보내는 분/받는 분·상대 매물 번호)은 화면에도 DOM 에도 없다. */
+async function initMatchOnly(){
+  MODE = 'guest';   /* 워터마크·저장 차단·라이트박스 도구 숨김을 1인 공유 화면과 같은 규칙으로 */
+  var scr = document.getElementById('shareScreen');
+  if(scr) scr.hidden = false;
+  var gate = document.getElementById('gate');
+  if(gate) gate.hidden = true;
+  var app = document.getElementById('app');
+  if(app) app.hidden = true;
+  bootSplash(false);
+  document.body.style.overflow = '';
+
+  document.getElementById('shareChecking').hidden = false;
+  document.getElementById('shareBad').hidden = true;
+  document.getElementById('shareContent').hidden = true;
+  document.getElementById('shareFoot').hidden = true;
+
+  if(!CLOUD){
+    shareBad('지금은 링크를 열 수 없어요', '서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.');
+    return;
+  }
+  if(!MATCH_TOKEN){
+    shareBad('링크가 올바르지 않아요', '공유 링크 주소에 토큰이 없어요. 받은 링크를 그대로 다시 열어 주세요.');
+    return;
+  }
+
+  try {
+    var r = await CLOUD.fetchMatchShare(MATCH_TOKEN);
+    if(!r || r.valid !== true){
+      var reason = r && r.reason;
+      if(reason === 'expired') shareBad('링크가 만료되었어요', '공유 링크는 7일 동안만 볼 수 있어요. 링크를 보내준 분에게 새 링크를 요청해 주세요.');
+      else if(reason === 'revoked') shareBad('공유가 중지된 링크예요', '이 링크의 공유가 중지됐어요. 필요하면 링크를 보내준 분에게 다시 요청해 주세요.');
+      else if(reason === 'not_ready') shareBad('아직 공개되지 않은 매물이에요', '매물 내용을 확인하고 공개한 뒤에 볼 수 있어요.');
+      else if(reason === 'missing') shareBad('링크가 올바르지 않아요', '받은 링크를 그대로 다시 열어 주세요.');
+      else shareBad('링크를 찾을 수 없어요', '주소가 잘못되었거나 공유가 끝난 링크예요. 링크를 보내준 분에게 새 링크를 요청해 주세요.');
+      return;
+    }
+    var side = r[MATCH_ONLY];
+    if(!side || !side.asset){
+      shareBad('링크를 찾을 수 없어요', '주소가 잘못되었거나 공유가 끝난 링크예요. 링크를 보내준 분에게 새 링크를 요청해 주세요.');
+      return;
+    }
+    shareData = { no: side.no, asset: side.asset, reviews: Array.isArray(side.reviews) ? side.reviews : [] };
+    sharePhotos = Array.isArray(side.photos) ? side.photos.filter(function(p){ return typeof p === 'string' && p; }) : [];
+    shareIdx = 0;
+    shareSwipeBound = false;
+    document.getElementById('shareChecking').hidden = true;
+    renderShare();
+    document.getElementById('shareContent').hidden = false;
+    document.getElementById('shareFoot').hidden = false;
+    shareScrollTop();
+  } catch(e) {
+    shareBad('링크를 확인하지 못했어요', cloudMsg(e));
+  }
+}
+
 /* 🔗 공유하기 — 모바일은 공유 시트, 미지원(데스크톱·일부 웹뷰)이나 실패는 현재 링크 복사로
    대체한다. 사용자가 공유 시트를 그냥 닫은 AbortError 는 조용히 끝낸다. */
 function msShareUrl(){
@@ -8505,7 +8589,61 @@ function msShare(){
   }
 }
 
+/* 📤 카드별 「내 매물에게 공유」 — 두 카드 중 그 카드 1명만 `?match=TOKEN&only=from|to` 로 보낸다.
+   서버는 매칭 링크에서 두 사람 프로필을 모두 내려주므로 새 링크·로그인이 필요 없다.
+   1인 멘트는 현황판과 같은 matchOwnerShareText 형식(상대 스펙 + 👉 안내 + 링크).
+   카드를 눌러도 상대편 정보·보내는 분/받는 분 같은 매칭 맥락은 멘트에도 링크에도 없다. */
+function msOnlyShareUrl(side){
+  return inviteBaseUrl() + '?match=' + encodeURIComponent(MATCH_TOKEN || '') + '&only=' + side;
+}
+/* 매칭 링크의 프로필은 id 없이 번호(no)만 내려오므로, 멘트의 「07번 매물」이
+   '00번 매물'이 되지 않도록 번호에서 id(p7)를 만들어 준다. */
+function msOnlyAsset(side){
+  var s = msSide(side), a = (s && s.asset) || {};
+  if(a.id) return a;
+  var out = {};
+  for(var k in a){ if(Object.prototype.hasOwnProperty.call(a, k)) out[k] = a[k]; }
+  out.id = 'p' + String(Number(msNo(side)) || 0);
+  return out;
+}
+function msOnlyShareFullText(side){
+  return matchOwnerShareText(msOnlyAsset(side), msOnlyShareUrl(side));
+}
+/* 공유 시트에는 링크를 url 칸으로 따로 넘기므로 본문 끝 「링크 · 사진 포함 안내」 두 줄은 뺀다
+   — 링크가 두 번 찍히지 않게. (복사 폴백은 링크까지 들어 있는 전문을 쓴다) */
+function msOnlyShareBody(side){
+  var full = msOnlyShareFullText(side);
+  var url = msOnlyShareUrl(side);
+  var lines = full.split('\n');
+  var i = lines.lastIndexOf(url);
+  if(i >= 0) lines = lines.slice(0, i);
+  else lines = lines.slice(0, Math.max(0, lines.length - 2));
+  while(lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return lines.join('\n') || full;
+}
+function msOnlyShareCopy(side){
+  copyText(msOnlyShareFullText(side)).then(function(ok){
+    toast(ok ? '내 매물에게 보낼 멘트를 복사했어요 📤' : '복사에 실패했어요. 링크를 길게 눌러 복사해 주세요');
+  });
+}
+function msOnlyShare(side){
+  if(!MATCH_TOKEN || !msSide(side)) return;
+  var url = msOnlyShareUrl(side);
+  if(!navigator.share){ msOnlyShareCopy(side); return; }
+  try {
+    navigator.share({ title: '💘 소개팅 상대를 소개해 드려요', text: msOnlyShareBody(side), url: url })
+      .catch(function(err){
+        if(err && err.name === 'AbortError') return;   /* 사용자가 공유창을 닫음 — 조용히 끝낸다 */
+        msOnlyShareCopy(side);
+      });
+  } catch(e){
+    msOnlyShareCopy(side);
+  }
+}
+
 document.getElementById('msContent').addEventListener('click', function(e){
+  var own = e.target.closest('[data-msmine]');
+  if(own){ msOnlyShare(String(own.getAttribute('data-msmine'))); return; }
   if(e.target.closest('#msShareBtn')){ msShare(); return; }
   if(clickAfterSwipe()) return;   /* 스와이프 끝에 따라오는 tap 무시 */
   var img = e.target.closest('[data-msimg]');
@@ -8656,6 +8794,8 @@ window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, 
   boardShareMinePair:boardShareMinePair, matchOwnerShareText:matchOwnerShareText, openAssetShareLink:openAssetShareLink,
   get assetShareData(){ return assetShareData; },
   get matchShareLink(){ return matchShareLink; }, get matchPageData(){ return matchPageData; },
+  get matchOnly(){ return MATCH_ONLY; }, msOnlyShare:msOnlyShare, msOnlyShareUrl:msOnlyShareUrl,
+  msOnlyShareBody:msOnlyShareBody, msOnlyShareFullText:msOnlyShareFullText,
   shareSpecLines:shareSpecLines, assetShareSpecLines:assetShareSpecLines, assetShareKakaoText:assetShareKakaoText, assetProfileText:assetProfileText, saveAllPhotos:saveAllPhotos, shareAllPhotos:shareAllPhotos, canShareMany:canShareMany,
   newAssetNotice:newAssetNotice, openNewAssetPop:openNewAssetPop, closeNewAssetPop:closeNewAssetPop,
   recMine:recMine, recCandidates:recCandidates, recTop:recTop, recScore:recScore, recPct:recPct, recSummary:recSummary,
@@ -8743,7 +8883,7 @@ async function bootGate(tryNo){
   renderGateChips();
 }
 
-if(INVITE_TOKEN) initInvite(); else if(SHARE_TOKEN) initShare(); else if(MATCH_TOKEN) initMatchShare(); else bootGate();
+if(INVITE_TOKEN) initInvite(); else if(SHARE_TOKEN) initShare(); else if(MATCH_TOKEN && MATCH_ONLY) initMatchOnly(); else if(MATCH_TOKEN) initMatchShare(); else bootGate();
 })();
 </script>
 </body>
