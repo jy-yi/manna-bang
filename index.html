@@ -1043,6 +1043,8 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .ivl-row{display:flex;gap:6px}
 .ivl-row .btn{flex:1}
 .ivl-hint{font-size:11px;line-height:1.6;color:var(--muted);font-weight:650}
+.ivl-preview{display:block;text-align:center;font-size:11.5px;font-weight:800;color:#A9564A;
+  text-decoration:underline;text-underline-offset:2px;padding:6px 0}
 @media (max-width:430px){
   .invite{padding:20px 14px calc(26px + env(safe-area-inset-bottom))}
   .invite-card{padding:16px}
@@ -1099,6 +1101,36 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .sh-foot b{color:var(--ink-2)}
 @media (max-width:430px){ .share-inner{padding:12px 12px 0} .sh-body{padding:14px 14px 18px} }
 @media (prefers-reduced-motion:reduce){ .sh-slide{transition:none} }
+
+/* ============ 매칭 1쌍 공유 열람 (?match=TOKEN) ============ */
+/* 모바일(375px)에서는 두 카드가 위아래로, 넓은 화면(≥860px)에서는 보내는 분 ↔ 받는 분이
+   가운데 💌 를 사이에 두고 좌우로 나란히 선다. */
+.msp-inner{width:100%;max-width:560px;margin:0 auto;padding:14px 14px 0}
+.msp-head{text-align:center;padding:4px 4px 14px}
+.msp-head h1{font-size:21px;font-weight:850;letter-spacing:-.045em;line-height:1.3}
+.msp-sub{margin-top:6px;font-size:12.5px;font-weight:680;color:var(--ink-2);line-height:1.55}
+.msp-exp{display:inline-block;margin-top:9px;font-size:10.5px;font-weight:800;color:#8A6A5E;
+  background:#FDF3EE;border:1px solid #F3DFD4;border-radius:99px;padding:4px 10px}
+.msp-pair{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
+.msp-mid{display:grid;place-items:center;width:38px;height:38px;margin:0 auto;font-size:20px;line-height:1;
+  background:var(--card);border:1px solid var(--line);border-radius:99px;box-shadow:var(--shadow-s)}
+.msp-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow-m);overflow:hidden;min-width:0}
+.msp-tagrow{margin-bottom:7px}
+.msp-tag{display:inline-block;font-size:10.5px;font-weight:850;border-radius:99px;padding:3px 9px;border:1px solid}
+.msp-tag.from{color:#A9564A;background:#FDF1EC;border-color:#F2D8CC}
+.msp-tag.to{color:#4E6E5C;background:#EFF6F1;border-color:#D8E8DE}
+.msp-card .sh-head h2{font-size:19px;font-weight:850;letter-spacing:-.045em}
+.msp-card .sh-gallery{aspect-ratio:3 / 4}
+@media (min-width:860px){
+  .msp-inner{max-width:1060px;padding:20px 18px 0}
+  .msp-head{padding-bottom:18px}
+  .msp-head h1{font-size:24px}
+  .msp-pair{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:14px}
+  .msp-mid{width:44px;height:44px;margin-top:56px;font-size:23px}
+  .msp-card .sh-gallery{aspect-ratio:4 / 5}
+}
+@media (prefers-reduced-motion:reduce){ .msp-card{transition:none} }
 
 /* ============ ✨ 추천 매칭 ============
    내 매물마다 TOP 3 후보를 보여 주고, 고른 쌍을 한 번에 '제안중'으로 올린다.
@@ -1734,6 +1766,38 @@ body.rec-bar-on .appfoot{padding-bottom:calc(46px + 96px + env(safe-area-inset-b
     <p class="sh-foot" id="shareFoot" hidden><b>만나방</b> · 열람 전용 링크<br>궁금한 점은 링크를 보내준 분에게 물어보세요.</p>
   </div>
 </section>
+
+<!-- ================= MATCH SHARE (매칭 1쌍 공개 열람 · 비로그인) ================= -->
+<section class="share-page" id="matchShareScreen" hidden>
+  <div class="msp-inner">
+    <div class="sh-top"><span class="ib-mark">🏠</span><span>만나방</span><span class="sh-lock">🔒 열람 전용</span></div>
+
+    <div class="sh-card" id="msChecking">
+      <div class="iv-load"><span class="iv-spin" aria-hidden="true"></span><span>매칭 제안서를 확인하고 있어요…</span></div>
+    </div>
+
+    <div class="sh-card" id="msBad" hidden>
+      <div class="invite-hero" style="padding:22px 18px 2px">
+        <div class="iv-badge">🔒</div>
+        <h1 id="msBadT">링크를 사용할 수 없어요</h1>
+        <p class="iv-sub" id="msBadS">링크를 보내준 분에게 다시 요청해 주세요.</p>
+      </div>
+      <div style="padding:0 18px 18px"><a class="btn ghost iv-wide" href="./" style="margin-top:0">만나방이 궁금하면? 둘러보기</a></div>
+    </div>
+
+    <div id="msContent" hidden></div>
+    <p class="sh-foot" id="msFoot" hidden><b>만나방</b> · 소개팅 매칭 제안 링크<br>궁금한 점은 링크를 보내준 분에게 물어보세요.</p>
+  </div>
+</section>
+
+<!-- ================= 매칭 공유 링크 모달 ================= -->
+<div class="overlay" id="matchShareOverlay" hidden>
+  <div class="modal ivl" role="dialog" aria-modal="true" aria-labelledby="mslTitle">
+    <button class="modal-x" data-close aria-label="닫기">✕</button>
+    <div class="form-head"><h2 id="mslTitle">🔗 매칭 공유 링크</h2></div>
+    <div class="ivl-body" id="mslBody"></div>
+  </div>
+</div>
 
 <!-- ================= 등록 요청 링크 모달 ================= -->
 <div class="overlay" id="inviteOverlay" hidden>
@@ -4024,6 +4088,17 @@ function shareSideBlock(label, a){
     '📌 ' + shareAssetNo(a) + ' (' + shareGender(a) + ') · ' + ag.emoji + ' ' + agentName(a.agent) + ' 주선자']
     .concat(shareSpecCore(a), shareSpecExtra(a, {noMemo: true}));
 }
+/* 제안 문구 본문 — 헤더 + '어떤 사람 → 어떤 사람' + [보내는 분]/[받는 분] 블록 (맺음말·링크 제외).
+   공유 문구(shareMessage)와 매칭 공유 링크 멘트(matchShareKakaoText)가 같이 쓴다. */
+function shareProposalLines(target, mine){
+  var lines = ['💘 ' + agentName(target.agent) + ' 주선자님, 매칭 제안드려요!', ''];
+  lines.push(shareSideSummary(mine) + ' → ' + shareSideSummary(target));
+  lines.push('');
+  lines = lines.concat(shareSideBlock('[보내는 분]', mine));
+  lines.push('');
+  lines = lines.concat(shareSideBlock('[받는 분]', target));
+  return lines;
+}
 /* 주선자끼리 주고받는 제안 문구 — 받는 사람은 그 매물을 관리하는 주선자.
    mine(보내는 분)이 있으면 맨 위에 '어떤 사람 → 어떤 사람' 한 줄을 띄우고
    [보내는 분] · [받는 분] 두 블록을 위아래로 보여 준다 — 누가 누구에게 가는지 한눈에.
@@ -4034,12 +4109,7 @@ function shareMessage(target, mine){
     return shareTpl('💘 ' + who + ' 주선자님, 소개팅 제안드려요!', target,
       '우리 쪽 매물과 잘 어울릴 것 같아 여쭤봐요 😊');
   }
-  var lines = ['💘 ' + who + ' 주선자님, 매칭 제안드려요!', ''];
-  lines.push(shareSideSummary(mine) + ' → ' + shareSideSummary(target));
-  lines.push('');
-  lines = lines.concat(shareSideBlock('[보내는 분]', mine));
-  lines.push('');
-  lines = lines.concat(shareSideBlock('[받는 분]', target));
+  var lines = shareProposalLines(target, mine);
   lines.push('');
   lines.push('서로 잘 어울릴 것 같아 여쭤봐요 😊');
   lines.push('👉 상세 보기');
@@ -4053,11 +4123,33 @@ function boardShareText(m){
   if(!from || !to) return '';
   return shareMessage(to, from);
 }
+/* 매칭 공유 링크 멘트 — 양쪽 요약 본문은 그대로 두고 맨 아래에 7일 제안서 링크를 붙인다.
+   받는 주선자가 링크를 열면 두 사람 프로필이 한 페이지에 나란히 보인다. */
+function matchShareKakaoText(m, url){
+  if(!m || !url) return '';
+  var from = matchFromAsset(m), to = matchToAsset(m);
+  if(!from || !to) return '';
+  var lines = shareProposalLines(to, from);
+  lines.push('');
+  lines.push('서로 잘 어울릴 것 같아 여쭤봐요 😊');
+  lines.push('👉 두 분 소개팅 제안서 보기');
+  lines.push(url);
+  lines.push('· 사진 포함 두 분 프로필 (7일 동안 열람 가능)');
+  return lines.join('\n');
+}
+/* 현황판 카드의 📤 제안 공유
+   실전 모드에서 매칭 공유 링크를 만들 수 있으면 링크 모달을 열고,
+   샘플 모드·서버 미적용(createMatchShare 없음·실패)이면 기존 양쪽 요약 문구 공유로 폴백한다. */
+function boardShareFallback(mid){
+  var text = boardShareText(getMatch(mid));
+  if(text) shareOrCopy(text);
+}
 function doBoardShare(mid){
   if(isGuest()) return;
-  var text = boardShareText(getMatch(mid));
-  if(!text) return;
-  shareOrCopy(text);
+  var m = getMatch(mid);
+  if(!m) return;
+  if(!DEMO && CLOUD && typeof CLOUD.createMatchShare === 'function'){ openMatchShareLink(mid); return; }
+  boardShareFallback(mid);
 }
 /* ?item= 링크로 들어온 손님이 담당 주선자에게 보내는 문의 문구 */
 function guestMessage(target){
@@ -4531,6 +4623,7 @@ window.addEventListener('popstate', function(){
   if(!document.getElementById('recShareOverlay').hidden){ closeRecShare(true); return; }
   if(!document.getElementById('inviteOverlay').hidden){ closeInviteLink(true); return; }
   if(!document.getElementById('shareOverlay').hidden){ closeAssetShare(true); return; }
+  if(!document.getElementById('matchShareOverlay').hidden){ closeMatchShareLink(true); return; }
   if(!document.getElementById('adminOverlay').hidden){ closeAdmin(true); return; }
   if(!document.getElementById('formOverlay').hidden){
     /* 뒤로가기로 닫을 때도 작성 중이면 확인 — 취소하면 방금 사라진 엔트리를 되돌려 모달을 유지한다 */
@@ -4553,7 +4646,7 @@ window.addEventListener('popstate', function(){
    실제 보이는 높이(visualViewport)보다 크다. 그래서 페이지 맨 위의 매물을 열면 92vh 시트가 화면보다 커져
    상단의 사진·일괄 저장/공유·× 버튼이 주소창 위로 잘려 나갔다(아래쪽 매물은 스크롤하면서 주소창이 접혀
    가려지지 않았다). 모달을 열 때마다 실제 보이는 높이를 기준으로 다시 잡아 화면 위로 넘치지 않게 한다. */
-var SHEET_OVERLAYS = ['detailOverlay', 'formOverlay', 'adminOverlay', 'newAssetOverlay', 'inviteOverlay', 'shareOverlay', 'recConfirmOverlay', 'recShareOverlay'];
+var SHEET_OVERLAYS = ['detailOverlay', 'formOverlay', 'adminOverlay', 'newAssetOverlay', 'inviteOverlay', 'shareOverlay', 'matchShareOverlay', 'recConfirmOverlay', 'recShareOverlay'];
 
 function visibleViewport(){
   var vv = window.visualViewport;
@@ -6595,13 +6688,13 @@ document.getElementById('photoGrid').addEventListener('click', function(e){
   document.addEventListener('contextmenu', function(e){
     if(!isGuest()) return;
     var t = e.target;
-    if(t && t.closest && t.closest('#lightboxImg, #detailContent .gallery, #shareGallery, #shareContent .sh-slide')) e.preventDefault();
+    if(t && t.closest && t.closest('#lightboxImg, #detailContent .gallery, #shareGallery, #shareContent .sh-slide, #msContent .sh-slide')) e.preventDefault();
   }, false);
   /* 공유 열람 페이지: 사진 끌기·길게 눌러 저장 막기 */
   document.addEventListener('dragstart', function(e){
     if(!isGuest()) return;
     var t = e.target;
-    if(t && t.closest && t.closest('#shareGallery, #shareContent .sh-slide, #lightboxImg')) e.preventDefault();
+    if(t && t.closest && t.closest('#shareGallery, #shareContent .sh-slide, #msContent .sh-slide, #lightboxImg')) e.preventDefault();
   }, false);
 })();
 
@@ -6897,6 +6990,7 @@ document.addEventListener('keydown', function(e){
     if(!document.getElementById('newAssetOverlay').hidden){ closeNewAssetPop(); return; }
     if(!document.getElementById('inviteOverlay').hidden){ closeInviteLink(); return; }
     if(!document.getElementById('shareOverlay').hidden){ closeAssetShare(); return; }
+    if(!document.getElementById('matchShareOverlay').hidden){ closeMatchShareLink(); return; }
     if(!document.getElementById('adminOverlay').hidden){ closeAdmin(); return; }
     if(!document.getElementById('formOverlay').hidden){ requestCloseForm(); return; }
     if(!detailOverlay.hidden){ closeDetail(); return; }
@@ -8028,11 +8122,360 @@ document.getElementById('shareContent').addEventListener('click', function(e){
   if(nav){ shareSlide(shareIdx + Number(nav.getAttribute('data-snav'))); return; }
 });
 
+/* ----------------------------------------------------------------
+   매칭 1쌍 공유 열람 페이지 (?match=TOKEN) — 로그인 없이 두 사람 프로필
+   -----------------------------------------------------------------
+   · 상단: 💘 소개팅 매칭 제안 + 만료 일시 안내
+   · 본문: [보내는 분] 카드 ↔ 💌 ↔ [받는 분] 카드
+       · 모바일(375px): 위아래 / 넓은 화면(≥860px): 좌우 나란히
+   · 각 카드: 사진 슬라이드(화살표·스와이프·도트)·동적 워터마크·라이트박스(핀치 확대)
+       + 기본 스펙·흡연/음주·매력 태그·바라는 조건·추가 정보·주선자 코멘트·공개 마담 리뷰
+   · 담당 주선자·비고(memo)·진행 히스토리는 보여 주지 않는다(서버도 내려보내지 않음).
+   · 만료·중지·삭제·없는 토큰은 「링크를 보내준 분에게 다시 요청해 주세요」로 끝낸다. */
+var MATCH_TOKEN = null;
+try { MATCH_TOKEN = new URLSearchParams(window.location.search).get('match'); } catch(e){ MATCH_TOKEN = null; }
+
+var matchPageData = null;
+var msIdx = {from: 0, to: 0};
+var msSwipeBound = {from: false, to: false};
+
+function msScrollTop(){
+  var s = document.getElementById('matchShareScreen');
+  if(s) s.scrollTop = 0;
+  try { window.scrollTo(0, 0); } catch(e){}
+}
+function msBad(title, sub){
+  var chk = document.getElementById('msChecking'), bad = document.getElementById('msBad');
+  var content = document.getElementById('msContent'), foot = document.getElementById('msFoot');
+  if(chk) chk.hidden = true;
+  if(content) content.hidden = true;
+  if(foot) foot.hidden = true;
+  if(bad) bad.hidden = false;
+  if(document.getElementById('msBadT')) document.getElementById('msBadT').textContent = title || '링크를 사용할 수 없어요';
+  if(document.getElementById('msBadS')) document.getElementById('msBadS').textContent = sub || '링크를 보내준 분에게 다시 요청해 주세요.';
+  msScrollTop();
+}
+function msSide(side){ return (matchPageData && matchPageData[side]) || null; }
+function msNo(side){ var s = msSide(side); return (s && s.no) || '00'; }
+function msPhotos(side){
+  var s = msSide(side);
+  return (s && Array.isArray(s.photos)) ? s.photos.filter(function(p){ return typeof p === 'string' && p; }) : [];
+}
+/* 라이트박스에 넘길 그 사람의 사진 묶음 — id는 매물 번호(예: p7 → #07)로 맞춰 워터마크에 번호가 찍힌다 */
+function msLightAsset(side){
+  return { id: 'p' + String(Number(msNo(side)) || 0), photos: msPhotos(side).slice() };
+}
+function msGal(side){
+  return document.querySelector('#msContent .ms-gal[data-side="' + side + '"]');
+}
+function msSlide(side, i){
+  var n = msPhotos(side).length;
+  if(n < 2) return;
+  msIdx[side] = ((i % n) + n) % n;
+  var gal = msGal(side);
+  if(!gal) return;
+  Array.prototype.forEach.call(gal.querySelectorAll('.sh-slide'), function(s, k){
+    s.classList.toggle('on', k === msIdx[side]);
+  });
+  Array.prototype.forEach.call(gal.querySelectorAll('.sh-dots i'), function(d, k){
+    d.classList.toggle('on', k === msIdx[side]);
+  });
+  var wm = document.getElementById('msWm_' + side);
+  if(wm) paintWm(wm, msNo(side));   /* 사진을 넘길 때마다 열람 시각을 새로 찍는다 */
+}
+
+function msCardHTML(side){
+  var s = msSide(side);
+  if(!s) return '';
+  var a = s.asset || {};
+  var n = msPhotos(side).length, idx = msIdx[side] || 0;
+  var slides = '', dots = '', nav = '';
+  if(n){
+    slides = msPhotos(side).map(function(src, i){
+      return '<div class="sh-slide' + (i === idx ? ' on' : '') + '" data-msimg="' + side + ':' + i + '">' +
+        '<img src="' + esc(src) + '" alt="매물 사진 ' + (i + 1) + '"></div>';
+    }).join('');
+    for(var i = 0; i < n; i++) dots += '<i class="' + (i === idx ? 'on' : '') + '"></i>';
+    if(n > 1){
+      nav = '<button type="button" class="sh-arrow l" data-msnav="' + side + ':-1" aria-label="이전 사진">‹</button>' +
+            '<button type="button" class="sh-arrow r" data-msnav="' + side + ':1" aria-label="다음 사진">›</button>';
+    }
+  } else {
+    slides = '<div class="sh-slide on"><div class="sh-nophoto"><span style="font-size:26px">📷</span><span>사진을 준비하고 있어요</span></div></div>';
+  }
+
+  var ox = '';
+  ox += a.smoke
+    ? '<span class="ox-big">흡연 <b class="' + (a.smoke === 'O' ? 'o' : 'x') + '">' + a.smoke + '</b></span>'
+    : '<span class="ox-big none">흡연 미입력</span>';
+  ox += a.drink
+    ? '<span class="ox-big">음주 <b class="' + (a.drink === 'O' ? 'o' : 'x') + '">' + a.drink + '</b></span>'
+    : '<span class="ox-big none">음주 미입력</span>';
+  if(a.mbti) ox += '<span class="ox-big mb"><b>' + esc(a.mbti) + '</b></span>';
+
+  var wants = cleanWants(a.wants || []);
+  var extras = (a.extras || []).map(function(e){
+    return '<div class="opt-row"><span class="k">' + esc(e.label) + '</span><span class="v">' + esc(e.value) + '</span></div>';
+  }).join('');
+  var tags = (a.tags || []).map(function(t){ return '<span class="tag hl">' + esc(t) + '</span>'; }).join('');
+  var reviews = (s.reviews || []).map(function(r){
+    return '<div class="sh-rev"><p>' + esc(r.text) + '</p>' +
+      (r.at ? '<div class="by">' + fmtDate(r.at) + '</div>' : '') + '</div>';
+  }).join('');
+
+  return '<article class="msp-card" data-side="' + side + '">' +
+    '<div class="sh-gallery ms-gal" data-side="' + side + '">' + slides + nav +
+      (n ? '<div class="wm-layer" id="msWm_' + side + '" aria-hidden="true"></div>' : '') +
+      (n > 1 ? '<div class="sh-dots">' + dots + '</div>' : '') +
+    '</div>' +
+    '<div class="sh-body">' +
+      '<div class="msp-tagrow"><span class="msp-tag ' + side + '">' +
+        (side === 'from' ? '📤 보내는 분' : '📩 받는 분') + '</span></div>' +
+      '<div class="sh-head"><h2>매물 #' + esc(s.no || '') + '</h2>' +
+        '<span class="sh-gender">' + (a.gender === 'M' ? '남성' : '여성') + '</span></div>' +
+      '<p class="sh-sum">' + birthLabel(a) + ' / ' + ageOf(a) + '세 · ' + a.height + 'cm · ' + esc(a.region) + '</p>' +
+      '<div class="spec-grid">' +
+        '<div class="spec"><dt>나이</dt><dd>' + birthLabel(a) + ' / ' + ageOf(a) + '세</dd></div>' +
+        '<div class="spec"><dt>키</dt><dd>' + a.height + 'cm</dd></div>' +
+        '<div class="spec"><dt>거주지</dt><dd>' + esc(a.region) + '</dd></div>' +
+        '<div class="spec"><dt>근무지</dt><dd>' + esc(a.workArea) + '</dd></div>' +
+        '<div class="spec"><dt>직업 · 직장</dt><dd>' + esc(a.job) + (a.company ? ' · ' + esc(a.company) : '') + '</dd></div>' +
+      '</div>' +
+      '<div class="block"><h4>흡연 · 음주' + (a.mbti ? ' · MBTI' : '') + '</h4><div class="ox-row">' + ox + '</div></div>' +
+      (wants.length
+        ? '<div class="block"><h4>💘 바라는 조건</h4><div class="wish-list">' +
+          wants.map(function(w){ return '<span class="wish-chip">' + esc(w) + '</span>'; }).join('') + '</div></div>'
+        : '') +
+      (extras ? '<div class="block"><h4>추가 정보</h4><div class="opt-list">' + extras + '</div></div>' : '') +
+      (tags ? '<div class="block"><h4>매력 태그</h4><div class="tags">' + tags + '</div></div>' : '') +
+      (a.comment
+        ? '<div class="block"><h4>주선자 코멘트</h4><div class="quote">' + esc(a.comment) + '</div></div>'
+        : '') +
+      (reviews ? '<div class="block"><h4>📝 마담 리뷰</h4>' + reviews + '</div>' : '') +
+    '</div>' +
+  '</article>';
+}
+
+function renderMatchShare(){
+  var d = matchPageData;
+  if(!d) return;
+  var until = fmtDateTime(d.expiresAt);
+  var box = document.getElementById('msContent');
+  box.innerHTML =
+    '<div class="msp-head">' +
+      '<h1>💘 소개팅 매칭 제안</h1>' +
+      '<p class="msp-sub">두 분 프로필을 한 번에 보세요. 사진을 누르면 크게 볼 수 있어요.</p>' +
+      (until ? '<span class="msp-exp">' + esc(until) + '까지 볼 수 있어요</span>' : '') +
+    '</div>' +
+    '<div class="msp-pair">' + msCardHTML('from') +
+      '<div class="msp-mid" aria-hidden="true">💌</div>' + msCardHTML('to') + '</div>';
+  ['from', 'to'].forEach(function(side){
+    var wm = document.getElementById('msWm_' + side);
+    if(wm) paintWm(wm, msNo(side));
+    if(!msSwipeBound[side]){
+      var gal = msGal(side);
+      if(gal){ bindSwipe(gal, function(dir){ msSlide(side, msIdx[side] + dir); }); msSwipeBound[side] = true; }
+    }
+  });
+}
+
+async function initMatchShare(){
+  MODE = 'guest';   /* 워터마크·저장 차단·라이트박스 도구 숨김을 손님 모드와 같은 규칙으로 */
+  var scr = document.getElementById('matchShareScreen');
+  if(scr) scr.hidden = false;
+  var gate = document.getElementById('gate');
+  if(gate) gate.hidden = true;
+  var app = document.getElementById('app');
+  if(app) app.hidden = true;
+  bootSplash(false);
+  document.body.style.overflow = '';
+
+  document.getElementById('msChecking').hidden = false;
+  document.getElementById('msBad').hidden = true;
+  document.getElementById('msContent').hidden = true;
+  document.getElementById('msFoot').hidden = true;
+
+  if(!CLOUD){
+    msBad('지금은 링크를 열 수 없어요', '서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.');
+    return;
+  }
+  if(!MATCH_TOKEN){
+    msBad('링크가 올바르지 않아요', '매칭 공유 링크 주소에 토큰이 없어요. 받은 링크를 그대로 다시 열어 주세요.');
+    return;
+  }
+
+  try {
+    var r = await CLOUD.fetchMatchShare(MATCH_TOKEN);
+    if(!r || r.valid !== true){
+      var reason = r && r.reason;
+      if(reason === 'expired') msBad('링크가 만료되었어요', '매칭 공유 링크는 7일 동안만 볼 수 있어요. 링크를 보내준 분에게 다시 요청해 주세요.');
+      else if(reason === 'revoked') msBad('공유가 중지된 링크예요', '이 링크의 공유가 중지됐어요. 링크를 보내준 분에게 다시 요청해 주세요.');
+      else if(reason === 'not_ready') msBad('아직 공개되지 않은 매물이에요', '두 분 프로필을 확인한 뒤에 볼 수 있어요. 링크를 보내준 분에게 다시 요청해 주세요.');
+      else if(reason === 'missing') msBad('링크가 올바르지 않아요', '받은 링크를 그대로 다시 열어 주세요.');
+      else msBad('링크를 찾을 수 없어요', '주소가 잘못되었거나 공유가 끝난 링크예요. 링크를 보내준 분에게 다시 요청해 주세요.');
+      return;
+    }
+    matchPageData = r;
+    msIdx = {from: 0, to: 0};
+    msSwipeBound = {from: false, to: false};
+    document.getElementById('msChecking').hidden = true;
+    renderMatchShare();
+    document.getElementById('msContent').hidden = false;
+    document.getElementById('msFoot').hidden = false;
+    msScrollTop();
+  } catch(e) {
+    msBad('링크를 확인하지 못했어요', cloudMsg(e));
+  }
+}
+
+document.getElementById('msContent').addEventListener('click', function(e){
+  if(clickAfterSwipe()) return;   /* 스와이프 끝에 따라오는 tap 무시 */
+  var img = e.target.closest('[data-msimg]');
+  if(img){
+    var p = String(img.getAttribute('data-msimg')).split(':');
+    openLightbox(msLightAsset(p[0]), Number(p[1]) || 0);
+    return;
+  }
+  var nav = e.target.closest('[data-msnav]');
+  if(nav){
+    var q = String(nav.getAttribute('data-msnav')).split(':');
+    msSlide(q[0], msIdx[q[0]] + Number(q[1]));
+    return;
+  }
+});
+
+/* ----------------------------------------------------------------
+   🔗 매칭 공유 링크 (현황판 📤 제안 공유)
+   ---------------------------------------------------------------- */
+var matchShareLink = null;
+var matchShareBusy = false;
+
+function matchShareUrlOf(token){
+  return inviteBaseUrl() + '?match=' + encodeURIComponent(token);
+}
+/* 🔒 공유 중지 권한 — 링크를 만든 주선자·방장·양쪽(보내는/받는) 담당 주선자만 */
+function canRevokeMatchShareLink(){
+  var d = matchShareLink;
+  if(!d) return false;
+  if(d.createdBy) return d.createdBy === state.session;
+  var me = agentById(state.session);
+  if(me && me.is_owner) return true;
+  var m = getMatch(d.mid);
+  return !!(m && matchInvolvesMe(m));
+}
+function renderMatchShareModal(){
+  var body = document.getElementById('mslBody');
+  if(!body) return;
+  var d = matchShareLink;
+  if(!d || !d.url){
+    body.innerHTML = '<div class="form-err" style="min-height:0">링크 정보가 없어요. 다시 만들어 주세요.</div>' +
+      '<div class="ivl-btns"><button type="button" class="btn ghost" data-msl="close">닫기</button></div>';
+    return;
+  }
+  var m = getMatch(d.mid);
+  body.innerHTML =
+    '<p class="ivl-hint">이 링크를 받은 사람은 <b>로그인 없이 두 분 프로필을 한 페이지에서</b> 볼 수 있어요. 담당 주선자·비고·진행 기록은 보이지 않고, 사진에는 열람 시각·기기 워터마크가 찍힙니다.</p>' +
+    '<div class="ivl-link" id="mslLink">' + esc(d.url) + '</div>' +
+    '<p class="ivl-meta">' + (m ? '매칭 #' + String(m.id).replace('mt', '') + ' · ' : '') +
+      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '7일') + ' · ' +
+      (d.reused ? '기존 링크를 이어서 씁니다' : '새로 만들었어요') + '</p>' +
+    '<div class="ivl-btns">' +
+      '<button type="button" class="btn primary" data-msl="copy-link">📋 링크 복사</button>' +
+      '<div class="ivl-row">' +
+        '<button type="button" class="btn kakao" data-msl="share">💬 카톡으로 보내기</button>' +
+        '<button type="button" class="btn ghost" data-msl="copy-msg">📋 멘트 복사</button>' +
+      '</div>' +
+      '<div class="ivl-row">' +
+        (canRevokeMatchShareLink() ? '<button type="button" class="btn ghost" data-msl="revoke">🔒 공유 중지</button>' : '') +
+        '<button type="button" class="btn ghost" data-msl="close">닫기</button>' +
+      '</div>' +
+      '<a class="ivl-preview" href="' + esc(d.url) + '" target="_blank" rel="noopener">👀 받는 사람 화면 미리 보기</a>' +
+    '</div>';
+}
+function closeMatchShareLink(noHist){
+  var ov = document.getElementById('matchShareOverlay');
+  if(!ov || ov.hidden) return;
+  ov.hidden = true;
+  document.body.style.overflow = '';
+  if(noHist !== true) histLeave();
+}
+async function openMatchShareLink(mid){
+  if(isGuest()) return;
+  var m = getMatch(mid);
+  if(!m) return;
+  if(DEMO || !CLOUD || typeof CLOUD.createMatchShare !== 'function'){ boardShareFallback(mid); return; }
+  if(matchShareBusy) return;
+  matchShareBusy = true;
+  try {
+    var r = await CLOUD.createMatchShare(mid);
+    var token = r && (r.token || (r.data && r.data.token));
+    if(!token) throw new Error('공유 링크를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    matchShareLink = {
+      token: token,
+      url: matchShareUrlOf(token),
+      mid: mid,
+      expiresAt: r.expires_at || r.expiresAt || '',
+      reused: !!r.reused,
+      createdBy: r.created_by || ''
+    };
+    renderMatchShareModal();
+    var ov = document.getElementById('matchShareOverlay');
+    ov.hidden = false;
+    document.body.style.overflow = 'hidden';
+    fitSheet('matchShareOverlay');
+    histEnter('matchlink');
+  } catch(e) {
+    /* 서버 미적용·일시 오류 → 기존 양쪽 요약 문구 공유로 그대로 폴백(에러 없이) */
+    toast('공유 링크를 만들지 못해 제안 문구로 보낼게요');
+    boardShareFallback(mid);
+  } finally {
+    matchShareBusy = false;
+  }
+}
+
+document.getElementById('matchShareOverlay').addEventListener('click', function(e){
+  if(e.target === this || (e.target.closest && e.target.closest('[data-close]'))){ closeMatchShareLink(); return; }
+  var b = e.target.closest('[data-msl]');
+  if(!b) return;
+  var act = b.getAttribute('data-msl');
+  if(act === 'close'){ closeMatchShareLink(); return; }
+  var d = matchShareLink;
+  if(!d) return;
+  var m = getMatch(d.mid);
+  if(act === 'copy-link'){
+    copyText(d.url).then(function(ok){ toast(ok ? '매칭 공유 링크를 복사했어요 📋' : '복사에 실패했어요. 링크를 길게 눌러 복사해 주세요'); });
+  } else if(act === 'copy-msg'){
+    copyText(matchShareKakaoText(m, d.url)).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '복사에 실패했어요'); });
+  } else if(act === 'share'){
+    shareOrCopy(matchShareKakaoText(m, d.url));
+  } else if(act === 'revoke'){
+    if(!canRevokeMatchShareLink()){
+      toast('담당 주선자나 이 링크를 만든 주선자만 중지할 수 있어요');
+      return;
+    }
+    var ask = '이 매칭 공유 링크를 끊을까요? 지금 이 링크로 보고 있는 사람도 더는 열 수 없게 됩니다.';
+    var yes = false;
+    try { yes = window.confirm(ask); } catch(ex){ yes = false; }
+    if(!yes) return;
+    b.disabled = true;
+    CLOUD.revokeMatchShare(d.token).then(function(){
+      toast('매칭 공유 링크를 끊었어요 🔒');
+      closeMatchShareLink();
+    }).catch(function(err){
+      b.disabled = false;
+      toast(cloudMsg(err));
+    });
+  }
+});
+
 /* boot */
 renderAll();
 window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, setMode:function(m){ MODE = m; },
   get demo(){ return DEMO; },
   render:renderAll, filtered:filteredAssets, shareMessage:shareMessage, boardShareText:boardShareText, matchHTML:matchHTML, guestMessage:guestMessage, shareLink:shareLink,
+  matchShareKakaoText:matchShareKakaoText, shareProposalLines:shareProposalLines, canRevokeMatchShareLink:canRevokeMatchShareLink,
+  openMatchShareLink:openMatchShareLink, closeMatchShareLink:closeMatchShareLink,
+  get matchShareLink(){ return matchShareLink; }, get matchPageData(){ return matchPageData; },
   shareSpecLines:shareSpecLines, assetShareSpecLines:assetShareSpecLines, assetShareKakaoText:assetShareKakaoText, assetProfileText:assetProfileText, saveAllPhotos:saveAllPhotos, shareAllPhotos:shareAllPhotos, canShareMany:canShareMany,
   newAssetNotice:newAssetNotice, openNewAssetPop:openNewAssetPop, closeNewAssetPop:closeNewAssetPop,
   recMine:recMine, recCandidates:recCandidates, recTop:recTop, recScore:recScore, recPct:recPct, recSummary:recSummary,
@@ -8120,7 +8563,7 @@ async function bootGate(tryNo){
   renderGateChips();
 }
 
-if(INVITE_TOKEN) initInvite(); else if(SHARE_TOKEN) initShare(); else bootGate();
+if(INVITE_TOKEN) initInvite(); else if(SHARE_TOKEN) initShare(); else if(MATCH_TOKEN) initMatchShare(); else bootGate();
 })();
 </script>
 </body>

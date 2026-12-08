@@ -48,6 +48,7 @@
 | 파일 | `index.html`, `cloud.js`, `vendor/supabase-js-2.119.1.min.js`, `og-image.png`(1200×630), `icon-512.png`, `apple-touch-icon.png`(180), `README.md`, `HANDOFF.md` · 서버 정의(`schema.sql`, `functions/manna-admin/index.ts`, `config.toml`)는 공개 저장소에 두지 않고 별도 보관 |
 | 외부 의존 | Pretendard Variable CDN (`cdn.jsdelivr.net`) 1개 + Supabase(`pzvlgehxokxpsinlshua`) |
 | 저장 키 | 실전: `mannabang.auth.v2`(주선자 세션+토큰), `mannabang.guest.v2`(손님) · 샘플: `mannabang.prototype.v3`, `mannabang.emoji.v1` |
+| 공개 공유 링크 | `?share=TOKEN`(매물 1건, 7일) · `?match=TOKEN`(매칭 1쌍, 7일) · `?invite=TOKEN`(본인 등록, 3일) |
 | 디버그 훅 | `window.__mannabang` — 콘솔에서 `state`, `demo`, `openAdmin()`, `filtered()` 등 확인 가능 |
 
 ### 저장 키 상세
@@ -60,6 +61,19 @@
 | `EMOJI_KEY = 'mannabang.emoji.v1'` (1388) | localStorage | `{ag1:'🌿', ag2:'🧭', ...}` | 영구 |
 
 > 스키마를 바꿀 때는 **키 이름의 `.v3`를 올리고 `migrate()`(1701)에 이전 데이터 보정을 추가**하세요. 기존 사용자(주선자들)의 브라우저에 데이터가 남아 있습니다.
+
+### 최근 변경 (2026-12-08, 매칭 1쌍 전용 공유 페이지 `?match=`)
+
+- **매칭 1쌍을 한 페이지에서 보여 주는 공개 공유 링크(`?match=TOKEN`, 기본 7일)를 넣었습니다.** 지금까지는 매물 1건짜리 `?share=` 링크만 있어서, 제안을 받은 주선자가 두 사람 프로필을 따로 열어 봐야 했습니다.
+  - **현황판 카드의 `📤 제안 공유`** → 실전 모드에서 `manna_create_match_share` 로 링크를 만들고 **`🔗 매칭 공유 링크` 모달**(링크 복사·💬 카톡으로 보내기·📋 멘트 복사·🔒 공유 중지·👀 받는 사람 화면 미리 보기)을 엽니다. 샘플 모드·서버 미적용(함수 없음)·생성 실패면 **에러 없이 기존 양쪽 요약 문구 `shareOrCopy` 로 폴백**합니다(`doBoardShare` → `openMatchShareLink` → `boardShareFallback`).
+  - 카톡 멘트(`matchShareKakaoText`)는 기존 양쪽 요약 본문(`shareProposalLines` — 헤더·`01번 매물(…) → 03번 매물(…)`·`[보내는 분]`·`[받는 분]`)을 그대로 두고 맨 아래를 `👉 두 분 소개팅 제안서 보기` + 링크 + `· 사진 포함 두 분 프로필 (7일 동안 열람 가능)` 으로 바꿉니다. `#`·title 금지 규칙 그대로.
+  - **`?match=` 페이지**(`initMatchShare`·`renderMatchShare`, `#matchShareScreen`): `MODE='guest'` 로 시작해 워터마크·저장/공유 버튼 없음·우클릭/끌기 차단을 손님 모드와 같이 씁니다. 상단 `💘 소개팅 매칭 제안` + `…까지 볼 수 있어요`, 본문은 `[보내는 분] 카드 ↔ 💌 ↔ [받는 분] 카드` — **375px는 위아래, ≥860px는 좌우 나란히**(각 카드 폭 ~476px @1280). 카드마다 사진 슬라이드(화살표·스와이프·도트)·동적 워터마크(각자 매물 번호)·라이트박스(핀치 확대) + 스펙 5칸·흡연/음주/MBTI·바라는 조건·추가 정보·매력 태그·주선자 코멘트·공개 마담 리뷰.
+  - **비노출**: 담당 주선자(스펙의 `담당` 칸·코멘트/리뷰 서명 모두), 비고(`memo`), 진행 히스토리. 서버 `match_share_view` 가 쿼리에서 아예 선택하지 않습니다.
+  - 안내: 만료·중지·삭제·없는 토큰은 모두 **「링크를 보내준 분에게 다시 요청해 주세요」** 로 끝냅니다(가등록 매물이 낀 매칭은 `not_ready`).
+  - 서버: `match_shares`(token·match_id cascade·created_by·expires_at 기본 7일·revoked_at, RLS + 권한 회수) + **`manna_create_match_share`**(로그인한 주선자면 누구든 — 방장·양쪽 담당 포함, 살아 있는 링크는 재사용) + **`manna_revoke_match_share`**(만든 주선자·방장·양쪽 담당). 두 함수 모두 `drop function if exists` 후 재생성(42P13 방지). Edge Function `manna-admin` 에 `action:'match_share_view'` 추가(사진 2시간 서명 URL, 공개 리뷰만).
+  - 프론트: `cloud.js` 의 `createMatchShare` · `revokeMatchShare` · `fetchMatchShare`. 새 모달은 `#matchShareOverlay` — `SHEET_OVERLAYS`·`popstate`·Escape 세 곳에 등록했습니다.
+  - **Supabase 반영 순서**: ① SQL Editor에서 `downloads/manna-bang-supabase-backup/patch_match_share.sql` 실행 → ② `manna-admin` 재배포(`match_share_view` 추가, `--no-verify-jwt`) → ③ GitHub Pages 배포 확인.
+  - 검증: `manna-bang-verify/verify-matchshare.py` **102/102**(375·1280 배치, 두 카드 슬라이드·스와이프·도트·라이트박스/핀치·워터마크 번호, 담당/비고/히스토리 비노출, 만료·중지·삭제·공개 전 안내, 현황판→모달→복사/카톡/중지/Escape/뒤로가기, 폴백 2종, 손님 가드, 회귀). 기존 `verify-pairshare.py` 54/54 · `verify-share.py` 84/84 · `verify-invite.py` 106/106 · `verify-modaltop.py` 76/76 · `verify-dynwm.py` 167/167 도 그대로 통과. SQL은 `pglast` 로 문장·PL/pgSQL 본문 파싱 통과(`patch_match_share.sql` 14문, `schema.sql` 135문).
 
 ### 최근 변경 (2026-12-08, 제안 문구 양쪽 요약 · 현황판 📤 제안 공유)
 
@@ -540,7 +554,8 @@ score = 성사(matched) * 10 + 진행(progress) * 3 + 보유(총 매물) * 1
   - `opt.full`(정보 복사)이면 `· 담당 주선자: 🌿 종윤`까지 붙인다.
 - `assetProfileText(a)`(📋 정보 복사) = `shareSpecLines(a, {full:true})` + 빈 줄 + `👉 상세 보기` + 링크. 버튼은 상세 제목 아래 `.dacts`의 `data-action="copy-profile"`이며 손님 모드에서도 쓸 수 있다.
 - `shareTpl(head, a, tail)`(2469): `제목 → 빈 줄 → 스펙 줄들 → 빈 줄 → 맺음말 → 👉 상세 보기 → 링크`
-- `shareMessage(target, mine)`(2478): 주선자→주선자 제안. `mine`이 있으면 `💘 {받는 쪽} 주선자님, 매칭 제안드려요!` + `07번 매물(여성 · 34세 · 서울 송파구) → 12번 매물(…)` 헤드라인 + `[보내는 분]`·`[받는 분]` 블록(비고 제외) + `👉 상세 보기` + 받는 분 링크의 **양쪽 요약형**(2026-12-08). `mine`이 없으면 예전처럼 상대 스펙 + `우리 쪽 매물과 잘 어울릴 것 같아 여쭤봐요 😊`, 전송은 `shareOrCopy()`가 `navigator.share({text})` → 실패 시 복사.
+- `shareMessage(target, mine)`(2478): 주선자→주선자 제안. `mine`이 있으면 `💘 {받는 쪽} 주선자님, 매칭 제안드려요!` + `07번 매물(여성 · 34세 · 서울 송파구) → 12번 매물(…)` 헤드라인 + `[보내는 분]`·`[받는 분]` 블록(비고 제외) + `👉 상세 보기` + 받는 분 링크의 **양쪽 요약형**(2026-12-08). `mine`이 없으면 예전처럼 상대 스펙 + `우리 쪽 매물과 잘 어울릴 것 같아 여쭤봐요 😊`, 전송은 `shareOrCopy()`가 `navigator.share({text})` → 실패 시 복사. 본문은 `shareProposalLines(target, mine)`(2026-12-08 분리)이 만든다.
+- `matchShareKakaoText(m, url)`(2026-12-08): 현황판 📤 제안 공유의 `?match=` 링크 멘트. `shareProposalLines` 본문 + `👉 두 분 소개팅 제안서 보기` + 링크 + `· 사진 포함 두 분 프로필 (7일 동안 열람 가능)`.
 - `guestMessage(target)`(2486): 손님→주선자 문의 문구.
 - `newAssetNotice(a)`(2495): `🆕 새로운 매물이 등록됐어요!` + 주선자 표기 + `shareSpecCore`/`shareSpecExtra` 스펙 줄 + `👉 만나방에서 바로 보기` + 링크.
 - 전송: `doShare()`(2596) `navigator.share({text})` — **title 금지**. 미지원·실패 시 클립보드로 대체(`doCopy` 2589, `copyText` 2570은 `document.execCommand` 폴백 포함).
@@ -663,7 +678,7 @@ popstate             → lightbox > emoji > newAsset > form > detail 순으로 �
 
 | 파일 | 역할 |
 | --- | --- |
-| `schema.sql` · `functions/manna-admin/index.ts` · `config.toml` | 서버 정의(SQL·Edge Function·함수 설정). **공개 저장소에는 두지 않고 별도 보관** — 2026-11-19 저장소 트리에서 제거(로컬 백업: `downloads/manna-bang-supabase-backup/`, 초대 링크·공유 링크 패치: `patch_invite_pending.sql`) |
+| `schema.sql` · `functions/manna-admin/index.ts` · `config.toml` | 서버 정의(SQL·Edge Function·함수 설정). **공개 저장소에는 두지 않고 별도 보관** — 2026-11-19 저장소 트리에서 제거(로컬 백업: `downloads/manna-bang-supabase-backup/`, 초대 링크·공유 링크 패치: `patch_invite_pending.sql`, 매칭 1쌍 공유 패치: `patch_match_share.sql`) |
 | `cloud.js` | 브라우저 쪽 Supabase 계층(`window.MannaCloud`). 로그인·조회·쓰기·사진·방장 호출 |
 | `vendor/supabase-js-2.119.1.min.js` | supabase-js v2 UMD 빌드 고정본 (CDN 장애 대비) |
 | `index.html` | `DEMO` 플래그로 샘플/실전 모드를 가름. 실전 모드에서는 모든 변경이 `MannaCloud`를 거친다 |

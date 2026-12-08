@@ -573,6 +573,23 @@
     return fnCall('share_view', { token: token });
   }
 
+  /* --------------------------------------------------- 매칭 1쌍 공유 링크 */
+  /* 로그인한 주선자 전용 → { token, expires_at, reused, created_by } */
+  function createMatchShare(matchId) {
+    return rpc('manna_create_match_share', { p_match_id: matchId });
+  }
+
+  /* 매칭 공유 링크 중지(만든 주선자·방장·양쪽 담당 주선자) */
+  function revokeMatchShare(token) {
+    return rpc('manna_revoke_match_share', { p_token: token });
+  }
+
+  /* 매칭 열람(로그인 불필요) → { valid, from:{no,asset,reviews,photos}, to:{...}, expiresAt }
+     또는 { valid:false, reason } — 비고·히스토리·비공개 리뷰는 서버가 아예 내려보내지 않습니다. */
+  function fetchMatchShare(token) {
+    return fnCall('match_share_view', { token: token });
+  }
+
   /* --------------------------------------------------------- 방장 관리 */
   async function admin(action, payload) {
     await ensureFresh().catch(function () { /* bootstrap 은 세션 없이도 가능 */ });
@@ -621,6 +638,9 @@
     createShare: createShare,
     revokeShare: revokeShare,
     shareView: shareView,
+    createMatchShare: createMatchShare,
+    revokeMatchShare: revokeMatchShare,
+    fetchMatchShare: fetchMatchShare,
     insertReview: insertReview,
     updateReview: updateReview,
     deleteReview: deleteReview,
