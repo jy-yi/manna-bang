@@ -461,11 +461,14 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .sbtn.on{background:linear-gradient(140deg,#E09383,#BC6354);color:#fff;box-shadow:0 6px 14px rgba(188,99,84,.2)}
 .sbtn.pass-on{background:#6E6058;color:#fff}
 .sbtn.done-on{background:linear-gradient(140deg,#D4796A,#BC6354);color:#fff}
-/* 현황판 카드의 📤 제안 공유 — 카드 맨 아래 오른쪽에 작게 붙는 보조 버튼 */
-.mshrow{display:flex;justify-content:flex-end;margin-top:10px}
+/* 현황판 카드의 📤 공유 버튼 — 카드 맨 아래 오른쪽에 작게 붙는 보조 버튼.
+   📤 제안 공유(상대 주선자에게 양쪽 제안서) · 📤 내 매물에게 공유(상대 매물 1건만) 두 개가 나란히 선다. */
+.mshrow{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin-top:10px}
 .msh{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:720;line-height:1.2;padding:7px 12px;border-radius:99px;background:#FDF4EE;color:#A95344;border:1px solid #EFD9CE;transition:.14s}
 .msh:hover{background:#FCEFE9;color:var(--ink)}
 .msh:active{transform:scale(.97)}
+.msh.mine{background:#EFF6F1;color:#4E6E5C;border-color:#D8E8DE}
+.msh.mine:hover{background:#E7F1EA;color:var(--ink)}
 
 /* leaderboard */
 .lb{display:flex;flex-direction:column;gap:8px}
@@ -1103,16 +1106,17 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 @media (prefers-reduced-motion:reduce){ .sh-slide{transition:none} }
 
 /* ============ 매칭 1쌍 공유 열람 (?match=TOKEN) ============ */
-/* 모바일(375px)에서는 두 카드가 위아래로, 넓은 화면(≥860px)에서는 보내는 분 ↔ 받는 분이
-   가운데 💌 를 사이에 두고 좌우로 나란히 선다. */
+/* 보내는 분 ↔ 받는 분은 모바일에서도 가운데 💌 를 사이에 두고 좌우 2열(양옆)로 나란히 선다.
+   좁은 폭에서 카드가 짓눌리지 않도록 모바일 구간(≤859px)에서만 패딩·글자·스펙 칸을 줄이고,
+   넓은 화면(≥860px)에서는 카드를 키워 2열 스펙을 그대로 보여 준다. */
 .msp-inner{width:100%;max-width:560px;margin:0 auto;padding:14px 14px 0}
 .msp-head{text-align:center;padding:4px 4px 14px}
 .msp-head h1{font-size:21px;font-weight:850;letter-spacing:-.045em;line-height:1.3}
 .msp-sub{margin-top:6px;font-size:12.5px;font-weight:680;color:var(--ink-2);line-height:1.55}
 .msp-exp{display:inline-block;margin-top:9px;font-size:10.5px;font-weight:800;color:#8A6A5E;
   background:#FDF3EE;border:1px solid #F3DFD4;border-radius:99px;padding:4px 10px}
-.msp-pair{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
-.msp-mid{display:grid;place-items:center;width:38px;height:38px;margin:0 auto;font-size:20px;line-height:1;
+.msp-pair{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:4px;align-items:start}
+.msp-mid{display:grid;place-items:center;align-self:center;width:18px;height:18px;margin:0;font-size:10px;line-height:1;
   background:var(--card);border:1px solid var(--line);border-radius:99px;box-shadow:var(--shadow-s)}
 .msp-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
   box-shadow:var(--shadow-m);overflow:hidden;min-width:0}
@@ -1122,12 +1126,75 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .msp-tag.to{color:#4E6E5C;background:#EFF6F1;border-color:#D8E8DE}
 .msp-card .sh-head h2{font-size:19px;font-weight:850;letter-spacing:-.045em}
 .msp-card .sh-gallery{aspect-ratio:3 / 4}
+/* ── 좁은 화면: 카드 두 개가 나란히 들어가도록 한 단계씩 줄인다 ──
+   스펙은 1열로 쌓고, 사진은 3:4 비율 그대로 cover(찌그러짐 없음), 긴 단어는 카드 안에서 접는다. */
+@media (max-width:859px){
+  .msp-inner{padding:12px 10px 0}
+  .msp-head{padding:2px 2px 12px}
+  .msp-head h1{font-size:18px}
+  .msp-sub{margin-top:5px;font-size:11px;line-height:1.5}
+  .msp-exp{margin-top:7px;font-size:9.5px;padding:3px 8px}
+  .msp-card{border-radius:14px}
+  .msp-card .sh-body{padding:8px 8px 12px}
+  .msp-card .msp-tagrow{margin-bottom:5px}
+  .msp-tag{font-size:9.5px;padding:2px 7px}
+  .msp-card .sh-head{gap:4px}
+  .msp-card .sh-head h2{font-size:14px}
+  .msp-card .sh-gender{font-size:9px;padding:2px 6px}
+  .msp-card .sh-sum{margin-top:3px;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+  .msp-card .sh-body .spec-grid{margin-top:9px;grid-template-columns:minmax(0,1fr);border-radius:10px}
+  .msp-card .spec{padding:5px 7px}
+  .msp-card .spec dt{font-size:9px;letter-spacing:0}
+  .msp-card .spec dd{margin-top:1px;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+  .msp-card .block{margin-top:9px}
+  .msp-card .block h4{font-size:9px;letter-spacing:.02em;margin-bottom:5px;gap:3px}
+  .msp-card .ox-row{gap:3px}
+  .msp-card .ox-big{font-size:9.5px;padding:3px 6px;border-radius:6px}
+  .msp-card .wish-list{gap:3px}
+  .msp-card .wish-chip{font-size:9.5px;padding:2.5px 6px;white-space:normal}
+  .msp-card .opt-row{flex-direction:column;gap:0;padding:5px 7px}
+  .msp-card .opt-row .k{flex:0 0 auto;font-size:9px}
+  .msp-card .opt-row .v{font-size:10.5px;line-height:1.45;overflow-wrap:anywhere}
+  .msp-card .tags{gap:3px}
+  .msp-card .tag{font-size:9.5px;padding:2px 6px;white-space:normal}
+  .msp-card .quote{font-size:10.5px;line-height:1.55;padding:8px 8px;border-radius:10px}
+  .msp-card .sh-rev{padding:7px 8px;margin-top:5px;border-radius:9px}
+  .msp-card .sh-rev p{font-size:10.5px;line-height:1.5}
+  .msp-card .sh-rev .by{margin-top:4px;font-size:9px}
+  .msp-card .sh-gallery{aspect-ratio:3 / 4}
+  .msp-card .sh-nophoto{font-size:10.5px;gap:3px;padding:0 6px}
+  .msp-card .sh-arrow{width:24px;height:24px;font-size:13px}
+  .msp-card .sh-arrow.l{left:3px} .msp-card .sh-arrow.r{right:3px}
+  .msp-card .sh-dots{bottom:6px;gap:3px}
+  .msp-card .sh-dots i{width:5px;height:5px}
+  .msp-card .sh-dots i.on{width:12px}
+}
+/* 태블릿 폭에서는 카드가 조금 넓어지므로 글자를 한 단계만 되돌린다 */
+@media (min-width:560px) and (max-width:859px){
+  .msp-inner{max-width:640px;padding:14px 14px 0}
+  .msp-head h1{font-size:20px}
+  .msp-sub{font-size:11.5px}
+  .msp-pair{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:6px}
+  .msp-mid{width:22px;height:22px;font-size:11px}
+  .msp-card .sh-body{padding:10px 10px 14px}
+  .msp-card .sh-head h2{font-size:16px}
+  .msp-card .sh-sum{font-size:11px}
+  .msp-card .spec{padding:6px 8px}
+  .msp-card .spec dd{font-size:12px}
+  .msp-card .ox-big{font-size:10.5px;padding:4px 7px}
+  .msp-card .tag,.msp-card .wish-chip{font-size:10.5px}
+  .msp-card .opt-row{flex-direction:row;gap:6px;padding:6px 8px}
+  .msp-card .opt-row .k{flex:0 0 56px;font-size:9.5px}
+  .msp-card .opt-row .v{font-size:11.5px}
+  .msp-card .quote{font-size:11.5px;padding:9px 10px}
+  .msp-card .sh-rev p{font-size:11.5px}
+}
 @media (min-width:860px){
   .msp-inner{max-width:1060px;padding:20px 18px 0}
   .msp-head{padding-bottom:18px}
   .msp-head h1{font-size:24px}
   .msp-pair{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:14px}
-  .msp-mid{width:44px;height:44px;margin-top:56px;font-size:23px}
+  .msp-mid{align-self:start;width:44px;height:44px;margin-top:56px;font-size:23px}
   .msp-card .sh-gallery{aspect-ratio:4 / 5}
 }
 @media (prefers-reduced-motion:reduce){ .msp-card{transition:none} }
@@ -3080,9 +3147,16 @@ function matchHTML(m){
       '<button class="sbtn passq" data-mid="' + m.id + '" data-stage="패스">✕ 패스</button></div>'
     : '';
   /* 📤 제안 공유 — 내가 보낸 제안(진행 중)을 받는 주선자에게 양쪽 요약 문구로 그대로 다시 보낸다.
-     지난 매칭(성사·패스)·손님 모드·받는 쪽이 내 매물인 카드(내게 온 제안)에는 상대에게 보낼 대상이 없어 그리지 않는다. */
-  var shareRow = (!isGuest() && !isPast && isOutgoingProposal(m))
-    ? '<div class="mshrow"><button type="button" class="msh" data-action="board-share" data-mid="' + m.id + '">📤 제안 공유</button></div>'
+     지난 매칭(성사·패스)·손님 모드·받는 쪽이 내 매물인 카드(내게 온 제안)에는 상대에게 보낼 대상이 없어 그리지 않는다.
+     📤 내 매물에게 공유 — 이 매칭의 '반대편 매물'(내 매물이 아닌 쪽) 1건만 내 매물 본인(지인)에게 보낸다.
+     내 매물이 낀 진행 중 매칭이면 방향(보냄/받음)과 상관없이 그린다(둘 다 내 매물이면 보낼 지인이 없어 뺀다). */
+  var outShare = (!isGuest() && !isPast && isOutgoingProposal(m));
+  var ownerPair = (!isGuest() && !isPast) ? boardShareMinePair(m) : null;
+  var shareRow = (outShare || ownerPair)
+    ? '<div class="mshrow">' +
+        (outShare ? '<button type="button" class="msh" data-action="board-share" data-mid="' + m.id + '">📤 제안 공유</button>' : '') +
+        (ownerPair ? '<button type="button" class="msh mine" data-action="board-share-mine" data-mid="' + m.id + '">📤 내 매물에게 공유</button>' : '') +
+      '</div>'
     : '';
   return '<article class="match' + (isPast ? ' past' : '') + (highlightMid === m.id ? ' new' : '') + '" data-mid="' + m.id + '">' +
     '<div class="mhead"><span class="no">매칭 #' + m.id.replace('mt','') + '</span>' +
@@ -4150,6 +4224,23 @@ function doBoardShare(mid){
   if(!m) return;
   if(!DEMO && CLOUD && typeof CLOUD.createMatchShare === 'function'){ openMatchShareLink(mid); return; }
   boardShareFallback(mid);
+}
+/* 📤 내 매물에게 공유 — 이 매칭에서 내 쪽 매물과 '상대 매물'을 가른다.
+   상대 매물만 1인 공유 링크(?share=)로 보내면 내 매물 본인(지인)은 자기 프로필 없이
+   상대 한 사람만 보고 마음을 정할 수 있다. 둘 다 내 매물이거나 둘 다 남의 매물이면 null. */
+function boardShareMinePair(m){
+  if(isGuest() || !m) return null;
+  var from = matchFromAsset(m), to = matchToAsset(m);
+  if(!from || !to || from.id === to.id) return null;
+  var mineFrom = from.agent === state.session, mineTo = to.agent === state.session;
+  if(mineFrom === mineTo) return null;
+  return mineFrom ? {mine: from, other: to} : {mine: to, other: from};
+}
+function doBoardShareMine(mid){
+  if(isGuest()) return;
+  var pair = boardShareMinePair(getMatch(mid));
+  if(!pair) return;
+  openAssetShareLink(pair.other.id, {mid: mid, mineId: pair.mine.id, otherId: pair.other.id});
 }
 /* ?item= 링크로 들어온 손님이 담당 주선자에게 보내는 문의 문구 */
 function guestMessage(target){
@@ -6519,6 +6610,9 @@ document.getElementById('panel-board').addEventListener('click', function(e){
   /* 📤 제안 공유 — 인물 카드·단계 버튼과 겹치지 않게 여기서 먼저 처리하고 빠진다 */
   var shb = e.target.closest('[data-action="board-share"]');
   if(shb){ doBoardShare(shb.getAttribute('data-mid')); return; }
+  /* 📤 내 매물에게 공유 — 상대 매물 1건만 내 매물 본인에게 */
+  var oshb = e.target.closest('[data-action="board-share-mine"]');
+  if(oshb){ doBoardShareMine(oshb.getAttribute('data-mid')); return; }
   var sbtn = e.target.closest('.sbtn');
   if(sbtn){
     if(isGuest()) return;
@@ -7811,6 +7905,24 @@ function assetShareKakaoText(url, a){
   lines.push('· 사진 포함 상세 프로필 (7일 동안 열람 가능)');
   return lines.join('\n');
 }
+/* 📤 내 매물에게 공유 멘트 — 내 매물 본인(지인)에게 '이 매칭에서 제안한 상대' 한 사람만 소개한다.
+   받는 사람에게는 자기 프로필이 필요 없으니 상대 스펙만 담고, 비고·담당 주선자는 넣지 않는다(공유 링크와 같은 규칙). */
+function matchOwnerShareText(a, url){
+  if(!a) return assetShareKakaoText(url, null);
+  var lines = ['💘 소개팅 상대를 소개해 드려요', ''];
+  lines.push('📌 ' + shareAssetNo(a) + ' (' + shareGender(a) + ')');
+  lines = lines.concat(assetShareSpecLines(a));
+  lines.push('');
+  lines.push('👉 마음에 들면 편하게 알려 주세요. 사진은 아래 링크에서 볼 수 있어요.');
+  lines.push(url);
+  lines.push('· 사진 포함 상세 프로필 (7일 동안 열람 가능)');
+  return lines.join('\n');
+}
+/* 이 공유 모달이 보낼 멘트 — 매칭 맥락(내 매물에게 공유)이면 상대 1인 소개 멘트, 아니면 기존 프로필 공유 멘트 */
+function assetShareText(d, a){
+  if(d && d.context && d.context.mid) return matchOwnerShareText(a, d.url);
+  return assetShareKakaoText(d ? d.url : '', a);
+}
 
 /* 🔒 공유 중지 권한 — 담당 주선자(방장 포함) 또는 이 링크를 만든 주선자만 끊을 수 있다.
    (서버 manna_revoke_share 도 같은 기준으로 막지만, 화면에서도 눌리지 않게 미리 가린다) */
@@ -7826,16 +7938,32 @@ function renderAssetShareModal(){
   var body = document.getElementById('shlBody');
   if(!body) return;
   var d = assetShareData;
+  var ctx = d ? d.context : null;
+  var fromMatch = !!(ctx && ctx.mid);
+  var titleEl = document.getElementById('shlTitle');
+  if(titleEl) titleEl.textContent = fromMatch ? '📤 내 매물에게 공유' : '🔗 정보 공유';
   if(!d || !d.url){
     body.innerHTML = '<div class="form-err" style="min-height:0">링크 정보가 없어요. 다시 만들어 주세요.</div>' +
       '<div class="ivl-btns"><button type="button" class="btn ghost" data-shl="close">닫기</button></div>';
     return;
   }
   var a = getAsset(d.assetId);
+  var mine = (fromMatch && ctx.mineId) ? getAsset(ctx.mineId) : null;
+  var hint = fromMatch
+    ? '이 링크를 받은 사람은 <b>로그인 없이 ' + (a ? esc(assetTitle(a)) + ' 1건만' : '상대 매물 1건만') + '</b> 볼 수 있어요.' +
+      (mine ? ' <b>' + esc(assetTitle(mine)) + '</b> 본인에게 그대로 전달하면 돼요.' : '') +
+      ' 내 쪽 프로필은 링크에 담기지 않고, 담당 주선자·비고·진행 기록도 보이지 않아요. 사진에는 열람 시각·기기 워터마크가 찍힙니다.'
+    : '이 링크를 받은 사람은 <b>로그인 없이 이 매물 1건만</b> 볼 수 있어요. 비고·진행 기록·비공개 리뷰는 보이지 않고, 사진에는 열람 시각·기기 워터마크가 찍힙니다.';
+  var metaLead = '';
+  if(fromMatch){
+    metaLead = (mine ? esc(assetTitle(mine)) + ' 님께 보내는 ' : '') + (a ? esc(assetTitle(a)) : '상대 매물') + ' 소개 · ';
+  } else if(a){
+    metaLead = esc(assetTitle(a)) + ' · ';
+  }
   body.innerHTML =
-    '<p class="ivl-hint">이 링크를 받은 사람은 <b>로그인 없이 이 매물 1건만</b> 볼 수 있어요. 비고·진행 기록·비공개 리뷰는 보이지 않고, 사진에는 열람 시각·기기 워터마크가 찍힙니다.</p>' +
+    '<p class="ivl-hint">' + hint + '</p>' +
     '<div class="ivl-link" id="shlLink">' + esc(d.url) + '</div>' +
-    '<p class="ivl-meta">' + (a ? esc(assetTitle(a)) + ' · ' : '') +
+    '<p class="ivl-meta">' + metaLead +
       (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '7일') + ' · ' +
       (d.reused ? '기존 링크를 이어서 씁니다' : '새로 만들었어요') + '</p>' +
     '<div class="ivl-btns">' +
@@ -7848,10 +7976,11 @@ function renderAssetShareModal(){
         (canRevokeAssetShare(a) ? '<button type="button" class="btn ghost" data-shl="revoke">🔒 공유 중지</button>' : '') +
         '<button type="button" class="btn ghost" data-shl="close">닫기</button>' +
       '</div>' +
+      (fromMatch ? '<a class="ivl-preview" href="' + esc(d.url) + '" target="_blank" rel="noopener">👀 받는 사람 화면 미리 보기</a>' : '') +
     '</div>';
 }
 
-async function openAssetShareLink(id){
+async function openAssetShareLink(id, ctx){
   var a = getAsset(id);
   if(!a || isGuest()) return;
   if(DEMO || !CLOUD){ toast('실전 모드에서만 정보 공유 링크를 만들 수 있어요'); return; }
@@ -7860,6 +7989,9 @@ async function openAssetShareLink(id){
   assetShareBusy = true;
   var ov = document.getElementById('shareOverlay');
   var body = document.getElementById('shlBody');
+  var titleEl = document.getElementById('shlTitle');
+  var fromMatch = !!(ctx && ctx.mid);
+  if(titleEl) titleEl.textContent = fromMatch ? '📤 내 매물에게 공유' : '🔗 정보 공유';
   body.innerHTML = '<div class="iv-load"><span class="iv-spin" aria-hidden="true"></span><span>공유 링크를 만드는 중…</span></div>';
   if(ov.hidden){
     ov.hidden = false;
@@ -7877,7 +8009,8 @@ async function openAssetShareLink(id){
       reused: !!r.reused,
       createdBy: r.created_by || '',   /* 서버가 알려 주는 링크 만든 주선자 — 공유 중지 버튼 판단용 */
       url: assetShareUrlOf(token),
-      assetId: id
+      assetId: id,
+      context: fromMatch ? ctx : null   /* 📤 내 매물에게 공유 — 매칭 맥락(상대 1인 소개 멘트) */
     };
     renderAssetShareModal();
   } catch(e) {
@@ -7908,9 +8041,9 @@ document.getElementById('shareOverlay').addEventListener('click', function(e){
   if(act === 'copy-link'){
     copyText(d.url).then(function(ok){ toast(ok ? '공유 링크를 복사했어요 📋' : '복사에 실패했어요. 링크를 길게 눌러 복사해 주세요'); });
   } else if(act === 'copy-msg'){
-    copyText(assetShareKakaoText(d.url, a)).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '복사에 실패했어요'); });
+    copyText(assetShareText(d, a)).then(function(ok){ toast(ok ? '카톡 멘트를 복사했어요 💬' : '복사에 실패했어요'); });
   } else if(act === 'share'){
-    var text = assetShareKakaoText(d.url, a);
+    var text = assetShareText(d, a);
     if(navigator.share){
       navigator.share({ text: text }).catch(function(){});
     } else {
@@ -8475,6 +8608,8 @@ window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, 
   render:renderAll, filtered:filteredAssets, shareMessage:shareMessage, boardShareText:boardShareText, matchHTML:matchHTML, guestMessage:guestMessage, shareLink:shareLink,
   matchShareKakaoText:matchShareKakaoText, shareProposalLines:shareProposalLines, canRevokeMatchShareLink:canRevokeMatchShareLink,
   openMatchShareLink:openMatchShareLink, closeMatchShareLink:closeMatchShareLink,
+  boardShareMinePair:boardShareMinePair, matchOwnerShareText:matchOwnerShareText, openAssetShareLink:openAssetShareLink,
+  get assetShareData(){ return assetShareData; },
   get matchShareLink(){ return matchShareLink; }, get matchPageData(){ return matchPageData; },
   shareSpecLines:shareSpecLines, assetShareSpecLines:assetShareSpecLines, assetShareKakaoText:assetShareKakaoText, assetProfileText:assetProfileText, saveAllPhotos:saveAllPhotos, shareAllPhotos:shareAllPhotos, canShareMany:canShareMany,
   newAssetNotice:newAssetNotice, openNewAssetPop:openNewAssetPop, closeNewAssetPop:closeNewAssetPop,
