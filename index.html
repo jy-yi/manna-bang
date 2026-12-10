@@ -1659,15 +1659,15 @@ body.rec-bar-on .appfoot{padding-bottom:calc(46px + 96px + env(safe-area-inset-b
       <div class="filters">
         <div class="search">
           <span class="ico">🔍</span>
-          <input id="q" type="search" placeholder="나이 · 직업 · 거주지 · 바라는 조건 검색" aria-label="매물 검색">
+          <input id="q" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="나이 · 직업 · 거주지 · 바라는 조건 검색" aria-label="매물 검색">
           <button class="clr" id="qClear" hidden aria-label="검색어 지우기">✕</button>
         </div>
-        <select id="fGender" aria-label="성별 필터">
+        <select id="fGender" autocomplete="off" aria-label="성별 필터">
           <option value="all">성별 전체</option>
           <option value="M">남성</option>
           <option value="F">여성</option>
         </select>
-        <select id="fAge" aria-label="출생연도 필터">
+        <select id="fAge" autocomplete="off" aria-label="출생연도 필터">
           <option value="all">나이 전체</option>
           <option value="y2000">00년생 이하</option>
           <option value="y96-99">99년생~96년생</option>
@@ -1675,7 +1675,7 @@ body.rec-bar-on .appfoot{padding-bottom:calc(46px + 96px + env(safe-area-inset-b
           <option value="y1991">91년생 이상</option>
           <option value="custom">직접 입력 (범위)</option>
         </select>
-        <select id="fHeight" aria-label="키 필터">
+        <select id="fHeight" autocomplete="off" aria-label="키 필터">
           <option value="all">키 전체</option>
           <option value="160">160cm 이상</option>
           <option value="165">165cm 이상</option>
@@ -1684,8 +1684,8 @@ body.rec-bar-on .appfoot{padding-bottom:calc(46px + 96px + env(safe-area-inset-b
           <option value="180">180cm 이상</option>
           <option value="custom">직접 입력 (범위)</option>
         </select>
-        <select id="fAgent" aria-label="담당 주선자 필터"></select>
-        <select id="fSort" aria-label="정렬 기준 (등록순·나이순)">
+        <select id="fAgent" autocomplete="off" aria-label="담당 주선자 필터"></select>
+        <select id="fSort" autocomplete="off" aria-label="정렬 기준 (등록순·나이순)">
           <option value="created-desc" selected>최신 등록순</option>
           <option value="created-asc">오래된 등록순</option>
           <option value="age-asc">나이 어린 순</option>
@@ -1694,16 +1694,16 @@ body.rec-bar-on .appfoot{padding-bottom:calc(46px + 96px + env(safe-area-inset-b
         <button class="toggle" id="fMine" aria-pressed="false"><span class="knob"></span>내 매물만</button>
         <div class="range-row" id="ageRange" hidden>
           <span>출생연도</span>
-          <input id="ageMin" type="number" min="1980" max="2004" step="1" value="1992" aria-label="시작 출생연도">
+          <input id="ageMin" type="number" autocomplete="off" min="1980" max="2004" step="1" value="1992" aria-label="시작 출생연도">
           <span class="unit">년생 ~</span>
-          <input id="ageMax" type="number" min="1980" max="2004" step="1" value="1997" aria-label="끝 출생연도">
+          <input id="ageMax" type="number" autocomplete="off" min="1980" max="2004" step="1" value="1997" aria-label="끝 출생연도">
           <span class="unit">년생</span>
         </div>
         <div class="range-row" id="heightRange" hidden>
           <span>키</span>
-          <input id="hMin" type="number" min="140" max="200" value="160" aria-label="최소 키">
+          <input id="hMin" type="number" autocomplete="off" min="140" max="200" value="160" aria-label="최소 키">
           <span class="unit">cm ~</span>
-          <input id="hMax" type="number" min="140" max="200" value="180" aria-label="최대 키">
+          <input id="hMax" type="number" autocomplete="off" min="140" max="200" value="180" aria-label="최대 키">
           <span class="unit">cm</span>
         </div>
       </div>
@@ -2805,6 +2805,55 @@ function resetRangeInputs(){
   document.getElementById('hMax').value = '180';
   F.birthMin = 1992; F.birthMax = 1997;
   F.heightMin = 160; F.heightMax = 180;
+}
+
+/* ---------------- 필터 UI ↔ 상태(F) 동기화 ----------------
+   모바일 브라우저가 새로고침·뒤로가기(bfcache) 때 <select> 값만 되살리면
+   리스트는 43명 전체인데 셀렉트는 '여성·95년생~92년생'으로 남는 불일치가 생긴다.
+   화면(DOM)을 항상 현재 F 에 맞춰 두고, F 에 없는 값이면 기본값으로 되돌린다. */
+function syncFilterDOM(){
+  var changed = false;
+  var qEl2 = document.getElementById('q');
+  if(qEl2 && qEl2 !== document.activeElement && qEl2.value !== F.q){ qEl2.value = F.q; changed = true; }
+
+  /* 옵션에 있는 값일 때만 반영하고, 없으면 fallback으로 되돌린다 (fAgent는 옵션이 나중에 채워진다) */
+  function sel(id, want, fallback){
+    var el = document.getElementById(id);
+    if(!el) return want;
+    var has = false;
+    for(var i=0;i<el.options.length;i++){ if(el.options[i].value === want){ has = true; break; } }
+    var v = has ? want : fallback;
+    if(el.value !== v){ el.value = v; changed = true; }
+    return v;
+  }
+  F.gender = sel('fGender', F.gender, 'all');
+  F.age    = sel('fAge',    F.age,    'all');
+  F.height = sel('fHeight', F.height, 'all');
+  F.sort   = sel('fSort',   F.sort,   'created-desc');
+  F.agent  = sel('fAgent',  F.agent,  'all');
+
+  function num(id, val){
+    var el = document.getElementById(id);
+    if(!el || el === document.activeElement) return;
+    if(String(el.value) !== String(val)){ el.value = val; changed = true; }
+  }
+  num('ageMin', F.birthMin); num('ageMax', F.birthMax);
+  num('hMin', F.heightMin);  num('hMax', F.heightMax);
+
+  var ageRow = document.getElementById('ageRange');
+  if(ageRow && ageRow.hidden !== (F.age !== 'custom')) { ageRow.hidden = (F.age !== 'custom'); changed = true; }
+  var heiRow = document.getElementById('heightRange');
+  if(heiRow && heiRow.hidden !== (F.height !== 'custom')) { heiRow.hidden = (F.height !== 'custom'); changed = true; }
+  var mineBtn = document.getElementById('fMine');
+  if(mineBtn){
+    var onCls = mineBtn.classList.contains('on');
+    if(onCls !== !!F.mine){ mineBtn.classList.toggle('on', !!F.mine); changed = true; }
+    var pressed = F.mine ? 'true' : 'false';
+    if(mineBtn.getAttribute('aria-pressed') !== pressed) mineBtn.setAttribute('aria-pressed', pressed);
+  }
+  var qClr = document.getElementById('qClear');
+  if(qClr) qClr.hidden = !F.q;
+  return changed;
 }
 
 function filteredAssets(){
@@ -6131,6 +6180,7 @@ function splitList(str){
 
 /* ---------------- wiring ---------------- */
 function renderAll(){
+  syncFilterDOM();
   renderHeader();
   renderDash();
   renderChips();
@@ -8784,10 +8834,18 @@ document.getElementById('matchShareOverlay').addEventListener('click', function(
   }
 });
 
+/* 필터 폼 복원 대응: 새로고침으로 다시 들어오거나 뒤로가기로 bfcache 에서 돌아올 때
+   브라우저가 셀렉트 값만 되살리는 경우가 있어, pageshow 마다 DOM 을 F 에 맞춘다. */
+window.addEventListener('pageshow', function(){
+  var fix = function(){ if(syncFilterDOM()) renderList(); };
+  fix();
+  setTimeout(fix, 60);
+});
+
 /* boot */
 renderAll();
 window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, setMode:function(m){ MODE = m; },
-  get demo(){ return DEMO; },
+  get demo(){ return DEMO; }, get F(){ return F; },
   render:renderAll, filtered:filteredAssets, shareMessage:shareMessage, boardShareText:boardShareText, matchHTML:matchHTML, guestMessage:guestMessage, shareLink:shareLink,
   matchShareKakaoText:matchShareKakaoText, shareProposalLines:shareProposalLines, canRevokeMatchShareLink:canRevokeMatchShareLink,
   openMatchShareLink:openMatchShareLink, closeMatchShareLink:closeMatchShareLink,
