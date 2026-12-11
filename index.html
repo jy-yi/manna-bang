@@ -3690,7 +3690,16 @@ async function recRegister(){
   recBusy = true;
   var go = document.getElementById('recConfirmGo');
   if(go){ go.disabled = true; go.textContent = '등록 중…'; }
-  var made = 0, failed = 0, firstErr = null, doneKeys = {};
+  var made = 0, failed = 0, skipped = 0, firstErr = null, doneKeys = {};
+  /* 이미 진행 중인 두 매물 쌍은 새로 만들지 않고 선택에서만 뺀다(중복 매칭 방지) */
+  var todo = entries.filter(function(en){
+    if(activeMatchFor(en.aId, en.bId)){
+      doneKeys[en.aId + '|' + en.bId] = true; skipped++;
+      return false;
+    }
+    return true;
+  });
+  entries = todo;
   if(DEMO){
     entries.forEach(function(en){
       var a = getAsset(en.aId), b = getAsset(en.bId);
@@ -3734,6 +3743,7 @@ async function recRegister(){
     toast(made + '건을 제안중으로 올렸어요 💌');
   }
   if(failed) toast(failed + '건은 올리지 못했어요' + (firstErr ? ' · ' + cloudMsg(firstErr) : ''));
+  else if(!made && skipped) toast('이미 진행 중인 매칭이라 새로 만들지 않았어요');
 }
 
 /* ---------------- 📤 선택한 후보를 지인에게 먼저 보내기 ----------------
@@ -3897,6 +3907,7 @@ var detailId = null;
 var slideIdx = 0;
 var proposalOpen = false;
 var proposalPick = null;
+var proposeBusy = false;   /* 제안 전송 중 — 연타로 매칭이 두 번 생기는 것을 막는다 */
 var deleteArmed = false;
 var shareMine = null;
 var returnFocus = null;
@@ -4660,7 +4671,7 @@ function renderDetail(){
     footer = '<div class="dfooter proposal-foot">' +
         '<button class="btn ghost mid" data-action="proposal-close">닫기</button>' +
         '<button class="btn ghost mid" data-action="proposal-share"' + (pickA ? '' : ' disabled') + '>💬 카톡 문구</button>' +
-        '<button class="btn primary grow" data-action="propose"' + (pickA ? '' : ' disabled') + '>제안 보내기 💌</button>' +
+        '<button class="btn primary grow" data-action="propose"' + ((pickA && !proposeBusy) ? '' : ' disabled') + '>' + (proposeBusy ? '보내는 중…' : '제안 보내기 💌') + '</button>' +
       '</div>';
   } else {
     footer = '<div class="dfooter">' +
@@ -5008,10 +5019,42 @@ function proposeUI(mid){
   setTimeout(function(){ highlightMid = null; }, 6000);
 }
 
+/* 같은 두 매물의 진행 중 매칭(패스 제외) — 방향과 상관없이 찾는다. */
+function activeMatchFor(aId, bId){
+  if(!aId || !bId) return null;
+  for(var i = 0; i < state.matches.length; i++){
+    var m = state.matches[i];
+    if(m.stage === '패스') continue;
+    if((m.aId === aId && m.bId === bId) || (m.aId === bId && m.bId === aId)) return m;
+  }
+  return null;
+}
+
 async function propose(aId, bId){
-  if(isGuest()) return;
+  if(isGuest() || proposeBusy) return;
   var a = getAsset(aId), b = getAsset(bId);
-  if(!a || !b) return;
+  if(!a || !b || a.id === b.id) return;
+
+  /* 보낸 쪽 정규화 — 두 매물 중 한쪽만 내 담당이면 내 매물이 항상 보낸 쪽(aId).
+     상대 매물 상세에서 내 매물을 골라 제안하면 detailId(상대 매물)가 aId로 들어와
+     보낸 쪽/받은 쪽이 뒤집혀 저장되던 문제를 여기서 막는다. */
+  if(canManage(b) && !canManage(a)){
+    var swap = aId; aId = bId; bId = swap;
+    a = getAsset(aId); b = getAsset(bId);
+  }
+
+  /* 이미 같은 두 매물의 진행 중 매칭이 있으면 새로 만들지 않고 그 매칭으로 안내 */
+  var dup = activeMatchFor(aId, bId);
+  if(dup){
+    proposalOpen = false; proposalPick = null;
+    renderDetail();
+    proposeUI(dup.id);
+    toast('이미 매칭 #' + String(dup.id).replace('mt', '') + '으로 진행 중인 두 매물이에요');
+    return;
+  }
+
+  proposeBusy = true;
+  if(!DEMO) renderDetail();   /* 제안 보내기 버튼을 보내는 중으로 잠근다 */
 
   if(DEMO){
     /* 매칭 번호는 기존 매칭의 최대 번호 다음으로 발급한다. */
@@ -5027,6 +5070,7 @@ async function propose(aId, bId){
     a.history.unshift({at: today(), by: agentName(state.session), text: assetTitle(b) + '(' + agentName(b.agent) + ' 담당)에게 매칭 제안. 매칭 #' + smid.replace('mt','') + ' 생성.'});
     b.history.unshift({at: today(), by: agentName(state.session), text: assetTitle(a) + '(' + agentName(a.agent) + ' 담당)의 매칭 제안 도착. 매칭 #' + smid.replace('mt','') + '.'});
     save();
+    proposeBusy = false;
     proposeUI(smid);
     return;
   }
@@ -5036,9 +5080,12 @@ async function propose(aId, bId){
     mid = await CLOUD.propose(aId, bId);
     await reloadState();
   } catch(e){
+    proposeBusy = false;
+    renderDetail();
     toast(cloudMsg(e));
     return;
   }
+  proposeBusy = false;
   proposeUI(mid);
 }
 
@@ -6757,7 +6804,7 @@ detailOverlay.addEventListener('click', function(e){
     proposalPick = btn.getAttribute('data-id');
     renderDetail();
   } else if(act === 'propose'){
-    if(proposalPick) propose(detailId, proposalPick);
+    if(proposalPick && !proposeBusy) propose(detailId, proposalPick);
   } else if(act === 'share-pick'){
     var sid = btn.getAttribute('data-id');
     shareMine = (shareMine === sid) ? null : sid;
@@ -8847,6 +8894,7 @@ renderAll();
 window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, setMode:function(m){ MODE = m; },
   get demo(){ return DEMO; }, get F(){ return F; },
   render:renderAll, filtered:filteredAssets, shareMessage:shareMessage, boardShareText:boardShareText, matchHTML:matchHTML, guestMessage:guestMessage, shareLink:shareLink,
+  propose:propose, activeMatchFor:activeMatchFor, get proposeBusy(){ return proposeBusy; }, proposeUI:proposeUI,
   matchShareKakaoText:matchShareKakaoText, shareProposalLines:shareProposalLines, canRevokeMatchShareLink:canRevokeMatchShareLink,
   openMatchShareLink:openMatchShareLink, closeMatchShareLink:closeMatchShareLink,
   boardShareMinePair:boardShareMinePair, matchOwnerShareText:matchOwnerShareText, openAssetShareLink:openAssetShareLink,
