@@ -442,7 +442,10 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .person .pm{display:block;font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .person .pmetarow{display:flex;align-items:center;gap:2px;flex-wrap:nowrap;min-width:0;margin-top:4px;line-height:1;white-space:nowrap;overflow:hidden}
 .person .pagent{display:block;flex:0 0 auto;font-size:10px;line-height:1.35;color:var(--ink-2);font-weight:750;white-space:nowrap}
-.pair .link{display:grid;place-items:center;font-size:17px;color:var(--coral)}
+/* 가운데 💌 — grid의 place-items:center는 칸(16px/8px)보다 넓은 이모지를 시작선에 붙여 오른쪽으로 흘려
+   카드 중앙에서 밀려 보였다. flex 가운데 정렬은 넘치는 폭을 좌우로 똑같이 나눠 어느 이모지 폰트·글자 크기에서도
+   .pair(카드) 정중앙에 놓인다. */
+.pair .link{display:flex;align-items:center;justify-content:center;width:100%;line-height:1;font-size:17px;color:var(--coral)}
 .steps{display:flex;align-items:flex-start;margin:14px 0 12px;position:relative;list-style:none;padding:0}
 .steps .step{flex:1;text-align:center;position:relative;font-size:10.5px;font-weight:700;color:var(--muted)}
 .steps .step .d{display:block;width:9px;height:9px;border-radius:50%;background:#EEDCCF;margin:0 auto 6px;position:relative;z-index:1;transition:.2s}
