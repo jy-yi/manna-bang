@@ -414,6 +414,17 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .bchips{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 6px;margin:2px 0 8px;scrollbar-width:none}
 .bchips::-webkit-scrollbar{display:none}
 .bchips .chip{padding:8px 12px;font-size:12px}
+/* 매칭 단계 필터 — 관계 필터 아래 두 번째 줄. 360/390px에서 8개 칩이 두세 줄로 접히도록
+   가로 스크롤 대신 줄바꿈을 쓴다(가로 넘침·잘림 없이 한눈에 보이게). */
+#boardStageChips{flex-wrap:wrap;overflow:visible;row-gap:6px;margin:-2px 0 10px;padding:0}
+#boardStageChips .chip{padding:7px 11px;font-size:11.5px;gap:5px}
+#boardStageChips .chip b{font-size:11px;padding:1px 6px}
+.empty .empty-reset{margin-top:11px;font-size:12px;font-weight:800;color:var(--mint-ink);
+  background:var(--mint-soft);border:1px solid #F0D8CF;border-radius:99px;padding:8px 14px;transition:.14s}
+.empty .empty-reset:hover{background:#F5DCD4}
+/* 상세 모달의 🆕 신규 등록 소식 버튼 — 제안 문구 버튼 아래 한 줄 */
+.share-new-row{margin-top:8px;display:flex}
+.share-new-row .btn{width:100%;justify-content:center;padding:9px}
 .pdir{display:inline-block;font-size:9.5px;font-weight:820;line-height:1.35;padding:2px 5px;border-radius:6px;white-space:nowrap}
 .pdir.from{background:#FCEFE9;color:#B26B58}
 .pdir.to{background:var(--mint-soft);color:var(--mint-ink)}
@@ -1721,6 +1732,7 @@ body.rec-bar-on .appfoot{padding-bottom:calc(46px + 96px + env(safe-area-inset-b
         <h2>💌 매칭 현황판 <small id="boardCount">진행 4쌍</small></h2>
       </div>
       <div class="bchips" id="boardChips" role="group" aria-label="매칭 필터"></div>
+      <div class="bchips" id="boardStageChips" role="group" aria-label="매칭 단계 필터"></div>
       <div class="section-t"><span id="boardLiveT">진행 중인 매칭</span> <span class="n" id="boardLiveN">4</span></div>
       <div class="match-list" id="boardLive"></div>
       <div class="section-t" id="boardPastT">지난 매칭 <span class="n" id="boardPastN">1</span></div>
@@ -2188,7 +2200,12 @@ var STATUS = {
   /* 초대 링크로 본인이 등록 요청한 상태 — 담당 주선자에게만 보이고, 게시하면 available */
   pending:  {label:'가등록',   emoji:'📥', cls:'st-pending',   order:0}
 };
-var STAGES = ['제안중','일정 조율','만남 완료','애프터','성사','패스'];
+var STAGES = ['제안중','일정 조율','만남 완료','애프터','성사','제안 거절','만남 후 종료'];
+/* 끝난 매칭(성사 아님) — 제안 단계에서 거절한 경우와 만남까지 갔지만 성사되지 않은 경우를 나눈다.
+   '패스'는 2026-12-14 이전에 저장된 매칭과 옛 서버 응답을 위한 호환값이다(둘 다 비활성·종료로 본다). */
+var PASS_STAGES = ['제안 거절','만남 후 종료','패스'];
+function isPassStage(s){ return PASS_STAGES.indexOf(s) !== -1; }
+function isPastStage(s){ return s === '성사' || isPassStage(s); }
 var LIVE_STAGES = ['제안중','일정 조율','만남 완료','애프터'];
 
 /* ---------------- 실전 모드 / 샘플 모드 ----------------
@@ -2456,7 +2473,10 @@ var SEED_MATCHES = [
   {id:'mt3', aId:'p11', bId:'p23', stage:'만남 완료', at:'2026-10-28'},
   {id:'mt4', aId:'p14', bId:'p24', stage:'애프터',    at:'2026-10-18'},
   {id:'mt5', aId:'p15', bId:'p27', stage:'성사',      at:'2026-09-30'},
-  {id:'mt6', aId:'p16', bId:'p2',  stage:'제안중',    at:'2026-11-14'}
+  {id:'mt6', aId:'p16', bId:'p2',  stage:'제안중',    at:'2026-11-14'},
+  /* 끝난 매칭의 두 갈래 — 제안 단계에서 거절된 건과, 만남까지 갔지만 성사되지 않은 건 */
+  {id:'mt7', aId:'p10', bId:'p21', stage:'제안 거절',   at:'2026-11-08'},
+  {id:'mt8', aId:'p13', bId:'p22', stage:'만남 후 종료', at:'2026-09-18'}
 ];
 
 /* ---------------- utils ---------------- */
@@ -2465,6 +2485,8 @@ function canManage(a){ return !isGuest() && !!a && a.agent === state.session; }
 function actAllowed(act, a){
   if(isGuest()) return act === 'slide' || act === 'share' || act === 'copy' || act === 'zoom' || act === 'copy-profile';
   if(act === 'publish') return !!a && a.status === 'pending' && a.agent === state.session;
+  /* 신규 매물 등록 소식 — 내 담당으로 정식 등록된 매물만 */
+  if(act === 'new-asset-notice') return !!a && a.agent === state.session && a.status !== 'pending';
   /* 정보 공유(매물 1건 열람 링크)는 로그인한 주선자라면 누구의 매물이든 만들 수 있다 — 가등록(pending)만 제외 */
   if(act === 'share-link') return !!a && a.status !== 'pending';
   if((act === 'status' || act === 'memo' || act === 'edit' || act === 'delete' ||
@@ -2649,6 +2671,7 @@ function seed(){
     var a = byId[m.aId], b = byId[m.bId];
     if(!a || !b) return;
     if(m.stage === '성사'){ a.status = 'matched'; b.status = 'matched'; }
+    else if(isPassStage(m.stage)){ a.status = 'available'; b.status = 'available'; }
     else { a.status = 'progress'; b.status = 'progress'; }
   });
 
@@ -2680,6 +2703,11 @@ function seed(){
       b.history.push({at:m.at, by:agentName(b.agent), text:assetTitle(a) + '의 매칭 제안 도착 → 현재 "' + m.stage + '" 단계.'});
       if(m.stage !== '제안중'){
         a.history.push({at:'2026-11-12', by:agentName(a.agent), text:'상대 주선자와 통화. 다음 단계 일정 확인함.'});
+      }
+      /* 만남 후 종료 — 한 번 만남까지 갔던 기록을 남긴다 */
+      if(m.stage === '만남 후 종료'){
+        a.history.push({at:m.at, by:agentName(a.agent), text:assetTitle(b) + ' 상대와 한 번 만남 뒤 연락이 이어지지 않아 종료.'});
+        b.history.push({at:m.at, by:agentName(b.agent), text:assetTitle(a) + ' 상대와 한 번 만남 뒤 연락이 이어지지 않아 종료.'});
       }
     }
   });
@@ -3143,6 +3171,7 @@ function renderList(){
 
 /* ---------------- render: board ---------------- */
 var boardFilter = 'all';      /* all | mine | incoming | outgoing */
+var boardStageFilter = 'all'; /* all | STAGES 7단계 — 관계 필터와 교차(AND) */
 var highlightMid = null;      /* 방금 올린 매칭 — 상단 배치 + 강조 */
 var BOARD_FILTERS = {
   all:      {live:'진행 중인 매칭'},
@@ -3150,8 +3179,29 @@ var BOARD_FILTERS = {
   incoming: {live:'📩 내 매물에 온 제안'},
   outgoing: {live:'📤 내가 보낸 제안'}
 };
+var BOARD_STAGE_TITLES = {
+  '제안중':'제안중 매칭',
+  '일정 조율':'일정 조율 중인 매칭',
+  '만남 완료':'만남 완료된 매칭',
+  '애프터':'애프터 중인 매칭',
+  '성사':'성사된 매칭',
+  '제안 거절':'제안 거절된 매칭',
+  '만남 후 종료':'만남 후 종료된 매칭'
+};
+var BOARD_STAGE_EMOJI = {
+  '제안중':'💌', '일정 조율':'📅', '만남 완료':'☕', '애프터':'💞', '성사':'💘', '제안 거절':'🙅', '만남 후 종료':'🏁'
+};
+/* 지금 고른 관계 필터(boardFilter)를 매칭 1건에 적용 — 관계 칩 숫자·목록과 같은 기준이다. */
+function boardRelationMatch(m){
+  if(!m) return false;
+  if(boardFilter === 'mine') return matchInvolvesMe(m);
+  if(boardFilter === 'incoming') return isIncomingProposal(m);
+  if(boardFilter === 'outgoing') return isOutgoingProposal(m);
+  return true;
+}
 function stepsHTML(stage){
-  var idx = STAGES.indexOf(stage);
+  /* 끝난 매칭(제안 거절·만남 후 종료)·레거시 '패스'는 진행 단계를 확정하지 않고 중립으로 그린다 */
+  var idx = isPassStage(stage) ? -1 : STAGES.indexOf(stage);
   return '<div class="steps">' + STAGES.slice(0,5).map(function(s, i){
     var cls = i === idx ? 'on' : (idx > i ? 'done' : '');
     return '<div class="step ' + cls + '"><span class="d"></span>' + s + '</div>';
@@ -3209,13 +3259,13 @@ function incomingProposalCount(){
 function matchHTML(m){
   var a = getAsset(m.aId), b = getAsset(m.bId);
   if(!a || !b) return '';
-  var isPast = (m.stage === '성사' || m.stage === '패스');
-  var tagCls = m.stage === '패스' ? 'pass' : (m.stage === '성사' ? 'done' : '');
+  var isPast = isPastStage(m.stage);
+  var tagCls = isPassStage(m.stage) ? 'pass' : (m.stage === '성사' ? 'done' : '');
   var fromA = matchFromSide(m) === 'a';
   var from = fromA ? a : b, to = fromA ? b : a;
   var btns = STAGES.map(function(s){
     var cls = 'sbtn';
-    if(m.stage === s){ cls += s === '패스' ? ' pass-on' : (s === '성사' ? ' done-on' : ' on'); }
+    if(m.stage === s){ cls += isPassStage(s) ? ' pass-on' : (s === '성사' ? ' done-on' : ' on'); }
     return '<button class="' + cls + '" data-mid="' + m.id + '" data-stage="' + s + '">' + s + '</button>';
   }).join('');
   /* 제안중 카드는 다음 단계를 바로 누를 수 있는 한 줄 액션을 크게 보여 준다 */
@@ -3224,10 +3274,10 @@ function matchHTML(m){
         (isIncomingProposal(m) ? '📩 내 매물에 온 제안이에요' : (isOutgoingProposal(m) ? '📤 내가 보낸 제안이에요' : '제안중')) +
       '</span>' +
       '<button class="sbtn accept" data-mid="' + m.id + '" data-stage="일정 조율">✅ 수락 · 일정 조율</button>' +
-      '<button class="sbtn passq" data-mid="' + m.id + '" data-stage="패스">✕ 패스</button></div>'
+      '<button class="sbtn passq" data-mid="' + m.id + '" data-stage="제안 거절">✕ 제안 거절</button></div>'
     : '';
   /* 📤 제안 공유 — 내가 보낸 제안(진행 중)을 받는 주선자에게 양쪽 요약 문구로 그대로 다시 보낸다.
-     지난 매칭(성사·패스)·손님 모드·받는 쪽이 내 매물인 카드(내게 온 제안)에는 상대에게 보낼 대상이 없어 그리지 않는다.
+     지난 매칭(성사·제안 거절·만남 후 종료)·손님 모드·받는 쪽이 내 매물인 카드(내게 온 제안)에는 상대에게 보낼 대상이 없어 그리지 않는다.
      📤 내 매물에게 공유 — 이 매칭의 '반대편 매물'(내 매물이 아닌 쪽) 1건만 내 매물 본인(지인)에게 보낸다.
      내 매물이 낀 진행 중 매칭이면 방향(보냄/받음)과 상관없이 그린다(둘 다 내 매물이면 보낼 지인이 없어 뺀다). */
   var outShare = (!isGuest() && !isPast && isOutgoingProposal(m));
@@ -3260,6 +3310,7 @@ function matchHTML(m){
 function renderBoard(){
   if(isGuest()) boardFilter = 'all';
   var isLive = function(m){ return LIVE_STAGES.indexOf(m.stage) !== -1; };
+  var stageSel = boardStageFilter !== 'all';
   var allLive = state.matches.filter(isLive);
   var mineLive = allLive.filter(matchInvolvesMe);
   var incLive = allLive.filter(isIncomingProposal);
@@ -3280,24 +3331,55 @@ function renderBoard(){
     }).join('');
   }
 
-  var live = boardFilter === 'mine' ? mineLive.slice()
-           : boardFilter === 'incoming' ? incLive.slice()
-           : boardFilter === 'outgoing' ? outLive.slice()
-           : allLive.slice();
+  /* 단계 필터 칩 — 지금 고른 관계 필터 안에서 단계별 건수를 함께 보여 준다(성사·패스 포함).
+     칩 숫자와 아래 목록이 같은 기준(boardRelationMatch)을 쓰기 때문에 항상 맞아떨어진다. */
+  var stageChipsEl = document.getElementById('boardStageChips');
+  if(stageChipsEl){
+    var relMatches = state.matches.filter(boardRelationMatch);
+    var stageDefs = [{k:'all', label:'전체', n:relMatches.length}].concat(STAGES.map(function(s){
+      return {k:s, label:s, n:relMatches.filter(function(m){ return m.stage === s; }).length};
+    }));
+    /* 예전 데이터('패스')가 남아 있을 때만 옛 칩을 따로 보여 준다 — 실제로 있으면 숨기지 않고 세어 준다 */
+    var legacyN = relMatches.filter(function(m){ return m.stage === '패스'; }).length;
+    if(legacyN) stageDefs.push({k:'패스', label:'패스(옛)', n:legacyN});
+    stageChipsEl.innerHTML = stageDefs.map(function(d){
+      return '<button class="chip' + (boardStageFilter === d.k ? ' on' : '') + '" data-bstage="' + d.k + '" aria-pressed="' + (boardStageFilter === d.k) + '">' +
+        d.label + ' <b>' + d.n + '</b></button>';
+    }).join('');
+  }
+
+  var live;
+  if(stageSel){
+    /* 단계를 고르면 그 단계 카드를 관계 필터와 교차해 위 영역에 바로 보여 준다(성사·패스 포함) */
+    live = state.matches.filter(function(m){ return m.stage === boardStageFilter && boardRelationMatch(m); });
+  } else {
+    live = boardFilter === 'mine' ? mineLive.slice()
+         : boardFilter === 'incoming' ? incLive.slice()
+         : boardFilter === 'outgoing' ? outLive.slice()
+         : allLive.slice();
+  }
   /* 방금 올린 매칭은 맨 위에 */
   if(highlightMid){
     live.sort(function(x, y){ return (y.id === highlightMid ? 1 : 0) - (x.id === highlightMid ? 1 : 0); });
   }
-  var past = boardFilter === 'all' ? state.matches.filter(function(m){ return !isLive(m); }) : [];
+  /* 단계를 고른 동안은 위 영역에 그 단계(성사·패스 포함)가 이미 나오므로 아래 '지난 매칭'은 비운다 */
+  var past = (boardFilter === 'all' && !stageSel) ? state.matches.filter(function(m){ return !isLive(m); }) : [];
 
-  var label = BOARD_FILTERS[boardFilter] ? BOARD_FILTERS[boardFilter].live : '진행 중인 매칭';
+  var label = stageSel
+    ? (BOARD_STAGE_TITLES[boardStageFilter] || (boardStageFilter + ' 매칭'))
+    : (BOARD_FILTERS[boardFilter] ? BOARD_FILTERS[boardFilter].live : '진행 중인 매칭');
   var t = document.getElementById('boardLiveT');
   if(t) t.textContent = label;
 
   document.getElementById('boardLiveN').textContent = live.length;
   document.getElementById('boardPastN').textContent = past.length;
 
-  var emptyLive = boardFilter === 'incoming'
+  var emptyLive = stageSel
+    ? '<div class="empty"><div class="big">' + (BOARD_STAGE_EMOJI[boardStageFilter] || '💌') + '</div>' +
+      '<p>선택한 조건의 매칭이 없어요.</p>' +
+      '<small>단계·관계 필터를 바꾸거나 <b>전체</b>로 돌아가 보세요.</small>' +
+      '<button type="button" class="empty-reset" data-breset="1">필터 초기화</button></div>'
+    : boardFilter === 'incoming'
     ? '<div class="empty"><div class="big">📩</div><p>내 매물에 온 제안이 없어요.</p><small>다른 주선자가 내 담당 매물에게 제안하면 여기에 바로 뜨고, 탭에 숫자 배지가 붙습니다.</small></div>'
     : boardFilter === 'outgoing'
     ? '<div class="empty"><div class="big">📤</div><p>내가 보낸 제안이 없어요.</p><small>매물 상세에서 “💌 매칭 제안”을 눌러 시작해 보세요.</small></div>'
@@ -3308,11 +3390,11 @@ function renderBoard(){
   document.getElementById('boardLive').innerHTML = live.length
     ? live.map(matchHTML).join('')
     : emptyLive;
-  document.getElementById('boardPastT').hidden = boardFilter !== 'all';
-  document.getElementById('boardPast').hidden = boardFilter !== 'all';
+  document.getElementById('boardPastT').hidden = boardFilter !== 'all' || stageSel;
+  document.getElementById('boardPast').hidden = boardFilter !== 'all' || stageSel;
   document.getElementById('boardPast').innerHTML = past.length
     ? past.map(matchHTML).join('')
-    : '<div class="empty"><div class="big">🏁</div><p>아직 지난 매칭이 없어요.</p><small>성사되거나 패스된 매칭이 여기에 쌓입니다.</small></div>';
+    : '<div class="empty"><div class="big">🏁</div><p>아직 지난 매칭이 없어요.</p><small>성사되거나 정리(제안 거절·만남 후 종료)된 매칭이 여기에 쌓입니다.</small></div>';
 }
 
 /* ---------------- ✨ 추천 매칭 ----------------
@@ -3741,6 +3823,7 @@ async function recRegister(){
   renderAll();
   if(made){
     boardFilter = 'outgoing';
+    boardStageFilter = 'all';
     switchTab('board');
     renderBoard();
     toast(made + '건을 제안중으로 올렸어요 💌');
@@ -4390,6 +4473,10 @@ function shareBlockHTML(a){
       }).join('')
     : '<span class="none">내 담당 매물이 없어요. 매물을 등록하면 상대 스펙과 함께 문구를 만들 수 있어요.</span>';
   var text = shareMessage(a, picked);
+  /* 내 담당으로 정식 등록된 매물이면 언제든 '🆕 신규 매물 등록 소식'을 다시 꺼낼 수 있게 */
+  var newNoticeBtn = (a.agent === state.session && a.status !== 'pending')
+    ? '<div class="share-new-row"><button class="btn ghost" data-action="new-asset-notice">🆕 신규 등록 소식 공유</button></div>'
+    : '';
   return '<div class="share-box">' +
     '<h4>💬 카톡으로 물어보기</h4>' +
     '<p class="hint">내 매물을 고르면 아래 문구가 완성됩니다. 그대로 복사하거나 카톡으로 바로 보내 보세요.</p>' +
@@ -4399,6 +4486,7 @@ function shareBlockHTML(a){
       '<button class="btn kakao" data-action="share">💬 카톡으로 물어보기</button>' +
       '<button class="btn ghost" data-action="copy">📋 제안 문구 복사</button>' +
     '</div>' +
+    newNoticeBtn +
   '</div>';
 }
 function currentShareText(){
@@ -4970,7 +5058,7 @@ function applyStageLocal(m, stage){
   var prev = m.stage;
   m.stage = stage;
   if(stage === '성사'){ a.status = 'matched'; b.status = 'matched'; }
-  else if(stage === '패스'){ a.status = 'available'; b.status = 'available'; }
+  else if(isPassStage(stage)){ a.status = 'available'; b.status = 'available'; }
   else { a.status = 'progress'; b.status = 'progress'; }
   a.history.unshift({at: today(), by: agentName(state.session), text: '매칭 #' + m.id.replace('mt','') + ' 단계 변경: ' + prev + ' → ' + stage + ' (' + assetTitle(b) + ')'});
   b.history.unshift({at: today(), by: agentName(state.session), text: '매칭 #' + m.id.replace('mt','') + ' 단계 변경: ' + prev + ' → ' + stage + ' (' + assetTitle(a) + ')'});
@@ -5009,6 +5097,7 @@ function proposeUI(mid){
   proposalOpen = false; proposalPick = null;
   /* 방금 만든 매칭이 바로 보이도록 전체 필터 + 상단 배치 + 강조 */
   boardFilter = 'all';
+  boardStageFilter = 'all';
   highlightMid = mid;
   renderAll();
   if(!document.getElementById('detailOverlay').hidden) closeDetail();
@@ -5022,12 +5111,12 @@ function proposeUI(mid){
   setTimeout(function(){ highlightMid = null; }, 6000);
 }
 
-/* 같은 두 매물의 진행 중 매칭(패스 제외) — 방향과 상관없이 찾는다. */
+/* 같은 두 매물의 진행 중 매칭(제안 거절·만남 후 종료·옛 패스 제외) — 방향과 상관없이 찾는다. */
 function activeMatchFor(aId, bId){
   if(!aId || !bId) return null;
   for(var i = 0; i < state.matches.length; i++){
     var m = state.matches[i];
-    if(m.stage === '패스') continue;
+    if(isPassStage(m.stage)) continue;
     if((m.aId === aId && m.bId === bId) || (m.aId === bId && m.bId === aId)) return m;
   }
   return null;
@@ -5171,9 +5260,10 @@ async function publishAsset(id){
     a.status = 'available';
     a.history.unshift({at: today(), by: agentName(state.session), text: '📥 가등록 매물 확인 후 게시 (매칭가능)'});
     save(); renderAll();
-    if(detailId === id) detailId = demoId;
-    if(detailId) renderDetail();
     publishingId = null;
+    /* 게시 직후에도 신규 등록 소식을 바로 알릴 수 있게 팝업을 띄운다(직접 등록한 매물과 같은 흐름) */
+    closeDetail(true);
+    openNewAssetPop(demoId);
     toast(shareAssetNo(a) + '로 게시됐어요 🎉 이제 주선자 모두에게 보여요');
     return;
   }
@@ -5183,9 +5273,10 @@ async function publishAsset(id){
     var newId = (r && (r.id || (r.data && r.data.id))) || id;
     await reloadState();
     renderAll();
-    if(detailId === id) detailId = newId;   /* d1 → p34 로 바뀌어도 같은 매물의 상세를 이어서 보여 준다 */
-    if(detailId) renderDetail();
     toast(shareAssetNo(getAsset(newId) || a) + '로 게시됐어요 🎉 이제 주선자 모두에게 보여요');
+    /* 상세 시트는 닫고, 방금 게시된 매물의 신규 등록 알림 팝업으로 이어 준다 */
+    closeDetail(true);
+    openNewAssetPop(newId);
   } catch(e){
     toast(cloudMsg(e));
     if(btn){ btn.disabled = false; btn.textContent = '✅ 확인 후 게시'; }
@@ -6733,6 +6824,12 @@ document.getElementById('cards').addEventListener('click', function(e){
 document.getElementById('panel-board').addEventListener('click', function(e){
   var bchip = e.target.closest('[data-bfilter]');
   if(bchip){ boardFilter = bchip.getAttribute('data-bfilter'); renderBoard(); return; }
+  /* 단계 필터 칩 — 관계 필터와 교차로 적용된다 */
+  var schip = e.target.closest('[data-bstage]');
+  if(schip){ boardStageFilter = schip.getAttribute('data-bstage'); renderBoard(); return; }
+  /* 빈 상태의 필터 초기화 */
+  var breset = e.target.closest('[data-breset]');
+  if(breset){ boardFilter = 'all'; boardStageFilter = 'all'; renderBoard(); return; }
   var revBtn = e.target.closest('[data-action^="rev-"]');
   if(revBtn){ reviewAction(revBtn); return; }
   /* 📤 제안 공유 — 인물 카드·단계 버튼과 겹치지 않게 여기서 먼저 처리하고 빠진다 */
@@ -6830,6 +6927,11 @@ detailOverlay.addEventListener('click', function(e){
     openForm(id);
   } else if(act === 'publish'){
     publishAsset(detailId);
+  } else if(act === 'new-asset-notice'){
+    /* 상세에서도 신규 등록 소식을 다시 꺼낸다 — 상세를 닫고 같은 히스토리 엔트리를 팝업이 이어받는다 */
+    var naId = detailId;
+    closeDetail(true);
+    openNewAssetPop(naId);
   } else if(act === 'share-link'){
     openAssetShareLink(detailId);
   } else if(act === 'delete'){
@@ -8895,6 +8997,8 @@ window.addEventListener('pageshow', function(){
 /* boot */
 renderAll();
 window.__mannabang = {get state(){ return state; }, get mode(){ return MODE; }, setMode:function(m){ MODE = m; },
+  get boardFilter(){ return boardFilter; }, get boardStageFilter(){ return boardStageFilter; },
+  setBoardStageFilter:function(s){ boardStageFilter = s; renderBoard(); },
   get demo(){ return DEMO; }, get F(){ return F; },
   render:renderAll, filtered:filteredAssets, shareMessage:shareMessage, boardShareText:boardShareText, matchHTML:matchHTML, guestMessage:guestMessage, shareLink:shareLink,
   propose:propose, activeMatchFor:activeMatchFor, get proposeBusy(){ return proposeBusy; }, proposeUI:proposeUI,
