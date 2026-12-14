@@ -411,14 +411,29 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .match.past{opacity:.82}
 .match.new{border-color:var(--coral);box-shadow:0 0 0 3px rgba(188,99,84,.14),0 12px 24px rgba(188,99,84,.16);animation:rise .3s both,glowNew 2.4s ease-out 1}
 @keyframes glowNew{0%{box-shadow:0 0 0 0 rgba(188,99,84,.55),0 12px 24px rgba(188,99,84,.16)}100%{box-shadow:0 0 0 3px rgba(188,99,84,.14),0 12px 24px rgba(188,99,84,.16)}}
-.bchips{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 6px;margin:2px 0 8px;scrollbar-width:none}
+/* 매칭 현황판 필터 — 관계는 1줄 컴팩트 칩, 단계는 헤더의 드롭다운 한 칸(2026-12-14).
+   예전 2x2 관계 그리드 + 4x2 단계 그리드(6줄)를 없애 첫 매칭 카드가 바로 보이게 한다. */
+.bchips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:1px 1px 4px;margin:2px 0 9px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .bchips::-webkit-scrollbar{display:none}
-.bchips .chip{padding:8px 12px;font-size:12px}
-/* 매칭 단계 필터 — 관계 필터 아래 두 번째 줄. 360/390px에서 8개 칩이 두세 줄로 접히도록
-   가로 스크롤 대신 줄바꿈을 쓴다(가로 넘침·잘림 없이 한눈에 보이게). */
-#boardStageChips{flex-wrap:wrap;overflow:visible;row-gap:6px;margin:-2px 0 10px;padding:0}
-#boardStageChips .chip{padding:7px 11px;font-size:11.5px;gap:5px}
-#boardStageChips .chip b{font-size:11px;padding:1px 6px}
+.bchips .chip{padding:7px 10px;font-size:11.5px;gap:5px;box-shadow:none}
+.bchips .chip .ci{font-size:11px;line-height:1;font-style:normal}
+.bchips .chip .cs{display:none}
+.bchips .chip b{font-size:10.5px;line-height:16px;padding:0 6px}
+/* 단계 드롭다운 — 현황판 헤더 오른쪽에 붙는다 */
+.board-head{flex-wrap:nowrap;min-width:0;gap:6px}
+.board-head h2{min-width:0;white-space:nowrap}
+.bstage-field{margin-left:auto;display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;position:relative}
+.bstage-lab{font-size:10.5px;font-weight:820;color:var(--muted);letter-spacing:-.02em}
+.bstage-sel{appearance:none;-webkit-appearance:none;-moz-appearance:none;
+  height:30px;padding:0 22px 0 9px;border-radius:10px;border:1px solid var(--line);background:#fff;
+  font-family:inherit;font-size:11.5px;font-weight:760;color:var(--ink-2);box-shadow:var(--shadow-s);
+  max-width:46vw;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;transition:.15s}
+.bstage-sel:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(212,121,106,.12)}
+.bstage-sel.on{background:linear-gradient(140deg,#E09383,#BC6354);border-color:transparent;color:#fff}
+.bstage-caret{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:8px;
+  line-height:1;color:var(--muted);pointer-events:none}
+.bstage-field.on .bstage-caret{color:#fff}
 .empty .empty-reset{margin-top:11px;font-size:12px;font-weight:800;color:var(--mint-ink);
   background:var(--mint-soft);border:1px solid #F0D8CF;border-radius:99px;padding:8px 14px;transition:.14s}
 .empty .empty-reset:hover{background:#F5DCD4}
@@ -906,8 +921,14 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
   .mytag{font-size:9px;padding:1px 4px}
   .mhead{flex-wrap:wrap;gap:6px}
   .steps .step{font-size:9.5px}
-  .bchips{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:visible}
-  .bchips .chip{justify-content:center;padding:8px 6px;font-size:11.5px}
+  /* 현황판 필터는 좁은 화면에서도 1줄 유지 — 칩 글자를 줄이고(받은/보낸 제안) 이모지는 숨긴다 */
+  .bchips{gap:5px}
+  .bchips .chip{padding:6px 9px;font-size:11px;gap:4px}
+  .bchips .chip .ci{display:none}
+  .bchips .chip .cl{display:none}
+  .bchips .chip .cs{display:inline}
+  .bchips .chip b{font-size:10px;line-height:15px;padding:0 5px}
+  .bstage-sel{height:29px;font-size:11px;max-width:52vw}
 }
 @media (max-width:340px){
   .filters{grid-template-columns:1fr}
@@ -918,6 +939,10 @@ input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
   .person .ava{width:34px;height:34px}
   .pdir{font-size:8.5px;padding:1px 4px}
   .person .pagent{font-size:9px}
+  /* 340px 이하(구형 소형폰): 현황판 관계 칩 4개가 1줄에 들어가도록 한 단계 더 조인다 */
+  .bchips{gap:4px}
+  .bchips .chip{padding:6px 7px}
+  .bchips .chip b{padding:0 4px}
 }
 @media (min-width:760px) and (max-width:900px){
   /* 카드가 2열로 좁아지는 구간: 한 줄 뱃지+이름이 빠듯하므로 글자를 한 단계만 줄인다 */
@@ -1728,11 +1753,15 @@ body.rec-bar-on .appfoot{padding-bottom:calc(46px + 96px + env(safe-area-inset-b
 
     <!-- TAB 2 -->
     <section class="panel" id="panel-board" hidden>
-      <div class="panel-head">
+      <div class="panel-head board-head">
         <h2>💌 매칭 현황판 <small id="boardCount">진행 4쌍</small></h2>
+        <label class="bstage-field" id="boardStageField">
+          <span class="bstage-lab" aria-hidden="true">단계</span>
+          <select id="boardStageSel" class="bstage-sel" autocomplete="off" aria-label="매칭 단계 필터"></select>
+          <span class="bstage-caret" aria-hidden="true">▼</span>
+        </label>
       </div>
       <div class="bchips" id="boardChips" role="group" aria-label="매칭 필터"></div>
-      <div class="bchips" id="boardStageChips" role="group" aria-label="매칭 단계 필터"></div>
       <div class="section-t"><span id="boardLiveT">진행 중인 매칭</span> <span class="n" id="boardLiveN">4</span></div>
       <div class="match-list" id="boardLive"></div>
       <div class="section-t" id="boardPastT">지난 매칭 <span class="n" id="boardPastN">1</span></div>
@@ -3320,32 +3349,41 @@ function renderBoard(){
   var chipsEl = document.getElementById('boardChips');
   if(chipsEl){
     var defs = isGuest()
-      ? [{k:'all', label:'전체', n:allLive.length}]
-      : [{k:'all', label:'전체', n:allLive.length},
-         {k:'mine', label:'👤 내 매물', n:mineLive.length},
-         {k:'incoming', label:'📩 내게 온 제안', n:incLive.length},
-         {k:'outgoing', label:'📤 내가 보낸 제안', n:outLive.length}];
+      ? [{k:'all', label:'전체', short:'전체', ico:'', n:allLive.length}]
+      : [{k:'all', label:'전체', short:'전체', ico:'', n:allLive.length},
+         {k:'mine', label:'내 매물', short:'내 매물', ico:'👤', n:mineLive.length},
+         {k:'incoming', label:'내게 온 제안', short:'받은 제안', ico:'📩', n:incLive.length},
+         {k:'outgoing', label:'내가 보낸 제안', short:'보낸 제안', ico:'📤', n:outLive.length}];
     chipsEl.innerHTML = defs.map(function(d){
-      return '<button class="chip' + (boardFilter === d.k ? ' on' : '') + '" data-bfilter="' + d.k + '" aria-pressed="' + (boardFilter === d.k) + '">' +
-        d.label + ' <b>' + d.n + '</b></button>';
+      return '<button class="chip' + (boardFilter === d.k ? ' on' : '') + '" data-bfilter="' + d.k + '" aria-pressed="' + (boardFilter === d.k) + '" aria-label="' + d.label + ' ' + d.n + '건">' +
+        (d.ico ? '<i class="ci" aria-hidden="true">' + d.ico + '</i>' : '') +
+        '<span class="cl">' + d.label + '</span><span class="cs">' + d.short + '</span> <b>' + d.n + '</b></button>';
     }).join('');
   }
 
-  /* 단계 필터 칩 — 지금 고른 관계 필터 안에서 단계별 건수를 함께 보여 준다(성사·패스 포함).
-     칩 숫자와 아래 목록이 같은 기준(boardRelationMatch)을 쓰기 때문에 항상 맞아떨어진다. */
-  var stageChipsEl = document.getElementById('boardStageChips');
-  if(stageChipsEl){
+  /* 단계 필터는 헤더의 드롭다운 한 칸 — 지금 고른 관계 필터 안에서 단계별 건수를 함께 보여 준다(성사·패스 포함).
+     옵션 숫자와 아래 목록이 같은 기준(boardRelationMatch)을 쓰기 때문에 항상 맞아떨어진다. */
+  var stageSelEl = document.getElementById('boardStageSel');
+  if(stageSelEl){
     var relMatches = state.matches.filter(boardRelationMatch);
     var stageDefs = [{k:'all', label:'전체', n:relMatches.length}].concat(STAGES.map(function(s){
       return {k:s, label:s, n:relMatches.filter(function(m){ return m.stage === s; }).length};
     }));
-    /* 예전 데이터('패스')가 남아 있을 때만 옛 칩을 따로 보여 준다 — 실제로 있으면 숨기지 않고 세어 준다 */
+    /* 예전 데이터('패스')가 남아 있을 때만 옛 항목을 따로 보여 준다 — 실제로 있으면 숨기지 않고 세어 준다 */
     var legacyN = relMatches.filter(function(m){ return m.stage === '패스'; }).length;
     if(legacyN) stageDefs.push({k:'패스', label:'패스(옛)', n:legacyN});
-    stageChipsEl.innerHTML = stageDefs.map(function(d){
-      return '<button class="chip' + (boardStageFilter === d.k ? ' on' : '') + '" data-bstage="' + d.k + '" aria-pressed="' + (boardStageFilter === d.k) + '">' +
-        d.label + ' <b>' + d.n + '</b></button>';
+    /* 고른 단계가 사라졌을 때(옛 '패스')는 전체로 되돌린다 */
+    if(!stageDefs.some(function(d){ return d.k === boardStageFilter; })) boardStageFilter = 'all';
+    stageSelEl.innerHTML = stageDefs.map(function(d){
+      return '<option value="' + d.k + '"' + (boardStageFilter === d.k ? ' selected' : '') + '>' +
+        d.label + ' (' + d.n + ')</option>';
     }).join('');
+    stageSelEl.value = boardStageFilter;
+    var stageOn = boardStageFilter !== 'all';
+    stageSelEl.classList.toggle('on', stageOn);
+    stageSelEl.setAttribute('aria-label', '매칭 단계 필터' + (stageOn ? ' — ' + boardStageFilter + ' 선택됨' : ''));
+    var fieldEl = document.getElementById('boardStageField');
+    if(fieldEl) fieldEl.classList.toggle('on', stageOn);
   }
 
   var live;
@@ -6821,12 +6859,17 @@ document.getElementById('cards').addEventListener('click', function(e){
 });
 
 /* board */
+/* 단계 드롭다운 — 관계 필터와 교차로 적용된다 */
+var boardStageSelEl = document.getElementById('boardStageSel');
+if(boardStageSelEl){
+  boardStageSelEl.addEventListener('change', function(){
+    boardStageFilter = this.value || 'all';
+    renderBoard();
+  });
+}
 document.getElementById('panel-board').addEventListener('click', function(e){
   var bchip = e.target.closest('[data-bfilter]');
   if(bchip){ boardFilter = bchip.getAttribute('data-bfilter'); renderBoard(); return; }
-  /* 단계 필터 칩 — 관계 필터와 교차로 적용된다 */
-  var schip = e.target.closest('[data-bstage]');
-  if(schip){ boardStageFilter = schip.getAttribute('data-bstage'); renderBoard(); return; }
   /* 빈 상태의 필터 초기화 */
   var breset = e.target.closest('[data-breset]');
   if(breset){ boardFilter = 'all'; boardStageFilter = 'all'; renderBoard(); return; }
@@ -8989,7 +9032,12 @@ document.getElementById('matchShareOverlay').addEventListener('click', function(
 /* 필터 폼 복원 대응: 새로고침으로 다시 들어오거나 뒤로가기로 bfcache 에서 돌아올 때
    브라우저가 셀렉트 값만 되살리는 경우가 있어, pageshow 마다 DOM 을 F 에 맞춘다. */
 window.addEventListener('pageshow', function(){
-  var fix = function(){ if(syncFilterDOM()) renderList(); };
+  var fix = function(){
+    if(syncFilterDOM()) renderList();
+    /* 현황판 단계 드롭다운도 브라우저가 값만 되살릴 수 있어 상태에 맞춘다 */
+    var bs = document.getElementById('boardStageSel');
+    if(bs && bs.value !== boardStageFilter){ renderBoard(); }
+  };
   fix();
   setTimeout(fix, 60);
 });
