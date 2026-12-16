@@ -532,7 +532,7 @@
     return res.data || {};
   }
 
-  /* 초대 링크 만들기(주선자 전용 · 3일 · 기본 20명) → { token, expires_at, max_uses, use_count } */
+  /* 초대 링크 만들기(주선자 전용 · 7일 · 기본 20명) → { token, expires_at, max_uses, use_count } */
   function createInvite(note, maxUses) {
     return rpc('manna_create_invite', { p_note: note || '', p_max_uses: maxUses || 20 });
   }

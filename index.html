@@ -7574,7 +7574,7 @@ document.getElementById('admAdd').addEventListener('click', async function(){
 
 var inviteLinkData = null;
 var inviteLinkBusy = false;
-var INVITE_MAX_USES = 20;   /* 초대 링크는 3일 동안 기본 20명까지 (서버에서 1~100 으로 제한) */
+var INVITE_MAX_USES = 20;   /* 초대 링크는 7일 동안 기본 20명까지 (서버에서 1~100 으로 제한) */
 
 function inviteBaseUrl(){
   return window.location.href.split('#')[0].split('?')[0];
@@ -7593,7 +7593,7 @@ function fmtDateTime(v){
 function inviteKakaoText(url, name, maxUses, expiresAt){
   var n = Number(maxUses) || INVITE_MAX_USES;
   var until = fmtDateTime(expiresAt);
-  var untilLine = until ? '· ' + until + '까지 등록 가능해요!' : '· 링크는 3일 동안 쓸 수 있어요.';
+  var untilLine = until ? '· ' + until + '까지 등록 가능해요!' : '· 링크는 7일 동안 쓸 수 있어요.';
   return [
     '💌 ' + (name || '주선자') + ' 주선자님이 만나방에 초대했어요',
     '',
@@ -7632,7 +7632,7 @@ function renderInviteLinkModal(){
     '<p class="ivl-hint">링크를 받은 분이 사진과 기본 정보를 직접 올리면 <b>📥 가등록</b>으로 내 매물 리스트에 들어옵니다. 내용을 확인하고 게시하면 다른 주선자에게도 공개됩니다.</p>' +
     '<div class="ivl-link" id="ivlLink">' + esc(d.url) + '</div>' +
     '<p class="ivl-meta">' + esc(me ? me.name : '') + ' 주선자 명의 · ' +
-      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '3일 뒤 만료') +
+      (d.expiresAt ? fmtDateTime(d.expiresAt) + '까지' : '7일 뒤 만료') +
       ' · 최대 ' + (Number(d.maxUses) || INVITE_MAX_USES) + '명 등록 가능' +
       (typeof d.useCount === 'number' ? ' (지금 ' + d.useCount + '명)' : '') + '</p>' +
     '<div class="ivl-btns">' +
@@ -8069,7 +8069,7 @@ async function submitInvite(e){
     }
     if(r && r.valid === false){
       if(r.reason === 'used') invBad('이미 사용된 링크예요', '한 링크로는 한 번만 등록할 수 있어요. 내용을 고치고 싶다면 주선자에게 말씀해 주세요.');
-      else if(r.reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 3일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
+      else if(r.reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 7일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
       else invBad('링크를 사용할 수 없어요', '주선자에게 새 링크를 요청해 주세요.');
       return;
     }
@@ -8115,7 +8115,7 @@ async function initInvite(){
     var r = await CLOUD.inviteInfo(INVITE_TOKEN);
     if(!r || r.valid !== true){
       var reason = r && r.reason;
-      if(reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 3일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
+      if(reason === 'expired') invBad('링크가 만료되었어요', '초대 링크는 7일 동안만 쓸 수 있어요. 주선자에게 새 링크를 요청해 주세요.');
       else if(reason === 'revoked') invBad('중지된 링크예요', '주선자가 이 링크를 끊었어요. 새 링크를 요청해 주세요.');
       else if(reason === 'full') invBad('정원이 모두 찼어요', '이 링크로 받을 수 있는 등록 요청 수를 다 썼어요. 주선자에게 새 링크를 요청해 주세요.');
       else if(reason === 'used') invBad('이미 사용된 링크예요', '한 링크로는 한 번만 등록할 수 있어요. 내용을 고치고 싶다면 주선자에게 말씀해 주세요.');
@@ -8131,7 +8131,7 @@ async function initInvite(){
       var maxU = Number(r.maxUses || INVITE_MAX_USES);
       var rem = (typeof r.remaining === 'number') ? r.remaining : Math.max(maxU - Number(r.useCount || 0), 0);
       var until = fmtDateTime(r.expiresAt);
-      invEl('inviteLimitNote').textContent = (until ? until + '까지 등록 가능해요!' : '3일 동안 등록 가능해요!')
+      invEl('inviteLimitNote').textContent = (until ? until + '까지 등록 가능해요!' : '7일 동안 등록 가능해요!')
         + ' · 최대 ' + maxU + '명' + (rem ? ' · 남은 자리 ' + rem + '명' : '');
     }
     invEl('inviteChecking').hidden = true;

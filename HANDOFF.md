@@ -48,7 +48,7 @@
 | 파일 | `index.html`, `cloud.js`, `vendor/supabase-js-2.119.1.min.js`, `og-image.png`(1200×630), `icon-512.png`, `apple-touch-icon.png`(180), `README.md`, `HANDOFF.md` · 서버 정의(`schema.sql`, `functions/manna-admin/index.ts`, `config.toml`)는 공개 저장소에 두지 않고 별도 보관 |
 | 외부 의존 | Pretendard Variable CDN (`cdn.jsdelivr.net`) 1개 + Supabase(`pzvlgehxokxpsinlshua`) |
 | 저장 키 | 실전: `mannabang.auth.v2`(주선자 세션+토큰), `mannabang.guest.v2`(손님) · 샘플: `mannabang.prototype.v3`, `mannabang.emoji.v1` |
-| 공개 공유 링크 | `?share=TOKEN`(매물 1건, 7일) · `?match=TOKEN`(매칭 1쌍, 7일) · `?match=TOKEN&only=from\|to`(매칭 링크의 1인 열람) · `?invite=TOKEN`(본인 등록, 3일) |
+| 공개 공유 링크 | `?share=TOKEN`(매물 1건, 7일) · `?match=TOKEN`(매칭 1쌍, 7일) · `?match=TOKEN&only=from\|to`(매칭 링크의 1인 열람) · `?invite=TOKEN`(본인 등록, 7일) |
 | 디버그 훅 | `window.__mannabang` — 콘솔에서 `state`, `demo`, `openAdmin()`, `filtered()` 등 확인 가능 |
 
 ### 저장 키 상세
@@ -61,6 +61,14 @@
 | `EMOJI_KEY = 'mannabang.emoji.v1'` (1388) | localStorage | `{ag1:'🌿', ag2:'🧭', ...}` | 영구 |
 
 > 스키마를 바꿀 때는 **키 이름의 `.v3`를 올리고 `migrate()`(1701)에 이전 데이터 보정을 추가**하세요. 기존 사용자(주선자들)의 브라우저에 데이터가 남아 있습니다.
+
+### 최근 변경 (2026-12-17, 초대 링크 유효기간 3일 → 7일)
+
+- **등록 요청 링크(`?invite=`)의 유효기간을 3일 → 7일로 늘렸습니다.** 매물 1건 공유(`?share=`)·매칭 1쌍 공유(`?match=`)는 원래 7일이라 **손대지 않았습니다**.
+  - 서버: `asset_invites.expires_at` 기본값 `interval '7 days'`, `manna_create_invite`가 insert 시 `now() + interval '7 days'`를 직접 계산해 넣습니다(`downloads/manna-bang-supabase-backup/patch_invite_pending.sql`). **기존 운영 DB는 `alter table public.asset_invites alter column expires_at set default (now() + interval '7 days');` 만 실행하면 되고**, 함수 본문까지 바꿀 때는 파일의 `manna_create_invite` 정의를 다시 실행합니다(`create or replace`라 안전).
+  - 프론트: 링크 모달 fallback `7일 뒤 만료`, 카톡 멘트 fallback(`expiresAt`이 없을 때만) `· 링크는 7일 동안 쓸 수 있어요.`, 초대 페이지 fallback `7일 동안 등록 가능해요!`, 만료 안내(`invBad`) `초대 링크는 7일 동안만 쓸 수 있어요.` — **실제 만료 일시는 여전히 서버 `expires_at`을 그대로 표시**하므로 평소 화면에는 날짜만 보입니다.
+  - 이미 발급된 링크는 원래 만료 시각(3일 기준)을 그대로 유지합니다. **새로 만드는 링크부터 7일**입니다.
+  - 검증: `manna-bang-verify/verify-invite.py` 106/106 그대로 통과(문구 검사는 `까지` 표시만 보고, 옛 기간 문구 검사는 `7일` 하나뿐이라 7일로 바꿔도 유효).
 
 ### 최근 변경 (2026-12-14, 현황판 필터 컴팩트화 — 관계 1줄 + 단계 드롭다운)
 
