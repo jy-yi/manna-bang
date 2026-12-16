@@ -68,7 +68,7 @@
   - 서버: `asset_invites.expires_at` 기본값 `interval '7 days'`, `manna_create_invite`가 insert 시 `now() + interval '7 days'`를 직접 계산해 넣습니다(`downloads/manna-bang-supabase-backup/patch_invite_pending.sql`). **기존 운영 DB는 `alter table public.asset_invites alter column expires_at set default (now() + interval '7 days');` 만 실행하면 되고**, 함수 본문까지 바꿀 때는 파일의 `manna_create_invite` 정의를 다시 실행합니다(`create or replace`라 안전).
   - 프론트: 링크 모달 fallback `7일 뒤 만료`, 카톡 멘트 fallback(`expiresAt`이 없을 때만) `· 링크는 7일 동안 쓸 수 있어요.`, 초대 페이지 fallback `7일 동안 등록 가능해요!`, 만료 안내(`invBad`) `초대 링크는 7일 동안만 쓸 수 있어요.` — **실제 만료 일시는 여전히 서버 `expires_at`을 그대로 표시**하므로 평소 화면에는 날짜만 보입니다.
   - 이미 발급된 링크는 원래 만료 시각(3일 기준)을 그대로 유지합니다. **새로 만드는 링크부터 7일**입니다.
-  - 검증: `manna-bang-verify/verify-invite.py` 106/106 그대로 통과(문구 검사는 `까지` 표시만 보고, 옛 기간 문구 검사는 `7일` 하나뿐이라 7일로 바꿔도 유효).
+  - 검증: `manna-bang-verify/verify-invite.py` **111/111**(2026-12-14 게시→상세 닫힘→신규 등록 알림 팝업 흐름에 맞춰 스크립트를 고쳤고, 이번 변경 검사 5개를 더했습니다 — `'3일'` 잔여 0·fallback 4종). `verify-share.py` 84/84 · `verify-matchshare.py` 227/227 · `verify-modaltop.py` 76/76 · `verify-dynwm.py` 167/167 도 그대로 통과. 운영 DB 적용 뒤 확인: `column_default = (now() + '7 days'::interval)`, 함수 본문 `interval '7 days'` true / `'3 days'` false, 기존 초대 15건은 모두 원래 3일 만료 그대로(소급 변경 없음), 트랜잭션 안에서 기본값 insert 시 `ttl = 7 days`.
 
 ### 최근 변경 (2026-12-14, 현황판 필터 컴팩트화 — 관계 1줄 + 단계 드롭다운)
 
